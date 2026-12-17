@@ -11,6 +11,7 @@
 <?php load_css("css/footer", 'common') ?>
 
 <?php load_css("css/singular", 'singular') ?>
+<?php load_css("css/content") ?>
 
         </style>
     </head>
@@ -59,7 +60,7 @@
                             <?php the_post_thumbnail( 'large', array( 'class' => 'post-featured-image-img' ) ); ?>
                         </figure>
                     <?php endif; ?>
-                    <div class="content"> 
+                    <div class="<?php echo post_password_required() ? 'content' : 'article-content'; ?>">
                         <?php 
                             if (post_password_required()) {
                                 echo get_the_password_form();
