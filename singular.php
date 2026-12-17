@@ -103,34 +103,6 @@
                         <?php endif; ?>
                     </div>
                 </nav>
-                <?php
-                    $share_url = rawurlencode( get_permalink() );
-                    $share_title = rawurlencode( get_the_title() );
-                    $share_image = rawurlencode( (string) get_the_post_thumbnail_url( get_the_ID(), 'full' ) );
-                ?>
-                <div class="social-share">
-                    <div class="social-share-box">
-                        <a class="rounded" href="<?php echo esc_url( 'mailto:?subject=' . $share_title . '&body=' . $share_url ); ?>" aria-label="<?php esc_attr_e( 'Share by email', 'default' ); ?>">Email</a>
-                    </div>
-                    <div class="social-share-box">
-                        <a class="rounded" href="<?php echo esc_url( 'https://www.linkedin.com/sharing/share-offsite/?url=' . $share_url ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Share on LinkedIn', 'default' ); ?>">in</a>
-                    </div>
-                    <div class="social-share-box">
-                        <a class="rounded" href="<?php echo esc_url( 'https://pinterest.com/pin/create/button/?url=' . $share_url . '&description=' . $share_title . '&media=' . $share_image ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Share on Pinterest', 'default' ); ?>">P</a>
-                    </div>
-                    <div class="social-share-box">
-                        <a class="rounded" href="<?php echo esc_url( 'https://www.tumblr.com/widgets/share/tool?canonicalUrl=' . $share_url . '&title=' . $share_title ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Share on Tumblr', 'default' ); ?>">t</a>
-                    </div>
-                    <div class="social-share-box">
-                        <a class="rounded" href="<?php echo esc_url( 'https://twitter.com/intent/tweet?url=' . $share_url . '&text=' . $share_title ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Share on X', 'default' ); ?>">X</a>
-                    </div>
-                    <div class="social-share-box">
-                        <a class="rounded" href="<?php echo esc_url( 'https://wa.me/?text=' . $share_title . '%20' . $share_url ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Share on WhatsApp', 'default' ); ?>">W</a>
-                    </div>
-                    <div class="social-share-box">
-                        <a class="rounded" href="<?php echo esc_url( 'https://social-plugins.line.me/lineit/share?url=' . $share_url ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Share on LINE', 'default' ); ?>">L</a>
-                    </div>
-                </div>
                 <div class="post-tags">
                     <?php if ( get_the_tags() ) { the_tags('', '', ''); } ?>
                 </div>

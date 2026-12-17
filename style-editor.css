@@ -476,36 +476,6 @@ a.wp-block-file__button:after {
     -moz-osx-font-smoothing: grayscale;
 }
 
-.social-share {
-    display: flex;
-    max-width: 100%;
-}
-
-.social-share-box {
-    width: 2.9762vw;
-    height: 2.9762vw;
-    margin-right: 1.7857vw;
-}
-
-.social-share a.rounded {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    color: #fff;
-    background-color: black;
-    font-family: Arial, sans-serif;
-    font-size: 0.8333vw;
-    line-height: 1;
-    text-decoration: none;
-}
-
-.social-share a.rounded:hover {
-    background-color: #DBB302;
-}
-
 .post-tags {
     display: flex;
     margin-top: 1.9644vw;
@@ -1191,36 +1161,6 @@ a.wp-block-file__button:after {
         -moz-osx-font-smoothing: grayscale;
     }
 
-    .social-share {
-        display: flex;
-        max-width: 100%;
-    }
-
-    .social-share-box {
-        width: 50.0002px;
-        height: 50.0002px;
-        margin-right: 29.9998px;
-    }
-
-    .social-share a.rounded {
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 50%;
-        color: #fff;
-        background-color: black;
-        font-family: Arial, sans-serif;
-        font-size: 14px;
-        line-height: 1;
-        text-decoration: none;
-    }
-
-    .social-share a.rounded:hover {
-        background-color: #DBB302;
-    }
-
     .post-tags {
         display: flex;
         margin-top: 33.0019px;
@@ -1609,12 +1549,6 @@ a.wp-block-file__button:after {
         font-size: min(3.7333vw, 14px);
     }
 
-
-    .social-share-box {
-        width: min(6.6667vw, 25px);
-        height: min(6.6667vw, 25px);
-        margin-right: min(4vw, 15px);
-    }
 
     .post-tags {
         margin-top: min(8.8vw, 33px);
