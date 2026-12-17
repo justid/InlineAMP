@@ -749,4 +749,18 @@ function auto_featured_image($post_ID, $post, $update)
 // disable wptexturize
 remove_filter('the_content', 'wptexturize');
 
+// 允许子站点管理员使用未过滤的 HTML
+add_filter( 'map_meta_cap', function( $caps, $cap, $user_id, $args ) {
+    if ( 'unfiltered_html' !== $cap ) {
+        return $caps;
+    }
+
+    $user = get_userdata( $user_id );
+    if ( $user && in_array( 'administrator', (array) $user->roles, true ) ) {
+        return [ 'unfiltered_html' ];
+    }
+
+    return $caps;
+}, 1, 4 );
+
 
