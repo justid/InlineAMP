@@ -43,6 +43,26 @@ The theme calls DeepSeek's OpenAI-compatible `chat/completions` endpoint. Keep t
 
 * add translation progress, cancellation, reset, error reporting, and user-configured WP-Cron automation
 
+* add `<code>` syntax highlighting with automatic language detection
+
+* show featured images at the top of articles
+
+* optimize article body styling and title font sizes
+
+> v2.0.0
+
+* convert InlineAMP from an AMP theme into a standard WordPress theme
+
+* remove the unused sharing component and automatic featured-image generation
+
+* add support for proxying avatar URLs through a self-hosted reverse proxy
+
+* fix the like feature and horizontal overflow caused by `100vw`
+
+* disable the visual editor and allow subsite administrators to use unfiltered HTML
+
+* remove obsolete documentation prompts
+
 > v1.2.4
 
 * fix auto featured image api error
