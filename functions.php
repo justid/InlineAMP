@@ -412,11 +412,146 @@ function reset_excerpt_length($length) {
 }
 add_filter('excerpt_length', 'reset_excerpt_length');
 
-function my_get_avatar($avatar) {
-    $avatar = str_replace(array("secure.gravatar.com/avatar", "www.gravatar.com/avatar","0.gravatar.com/avatar","1.gravatar.com/avatar","2.gravatar.com/avatar"),"cravatar.cn/avatar",$avatar);
-    return $avatar;
+function inlineamp_avatar_query_vars($query_vars) {
+    $query_vars[] = 'inlineamp_avatar';
+    return $query_vars;
 }
-add_filter('get_avatar', 'my_get_avatar');
+add_filter('query_vars', 'inlineamp_avatar_query_vars');
+
+function inlineamp_local_avatar_url($url) {
+    $url_parts = wp_parse_url($url);
+    $gravatar_hosts = array(
+        'secure.gravatar.com',
+        'gravatar.com',
+        'www.gravatar.com',
+        '0.gravatar.com',
+        '1.gravatar.com',
+        '2.gravatar.com',
+    );
+
+    if ( empty($url_parts['host']) || ! in_array(strtolower($url_parts['host']), $gravatar_hosts, true) ) {
+        return $url;
+    }
+
+    if ( empty($url_parts['path']) || ! preg_match('#^/avatar/([a-f0-9]{32}|[a-f0-9]{64})/?$#i', $url_parts['path'], $matches) ) {
+        return $url;
+    }
+
+    $avatar_args = array(
+        'inlineamp_avatar' => strtolower($matches[1]),
+    );
+    parse_str(isset($url_parts['query']) ? $url_parts['query'] : '', $original_args);
+
+    foreach ( array('s', 'd', 'r', 'f') as $parameter ) {
+        if ( isset($original_args[$parameter]) && is_scalar($original_args[$parameter]) ) {
+            $avatar_args[$parameter] = (string) $original_args[$parameter];
+        }
+    }
+
+    return add_query_arg($avatar_args, home_url('/'));
+}
+add_filter('get_avatar_url', 'inlineamp_local_avatar_url');
+
+function inlineamp_serve_avatar() {
+    $hash = get_query_var('inlineamp_avatar');
+    if ( empty($hash) ) {
+        return;
+    }
+
+    $request_method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper($_SERVER['REQUEST_METHOD']) : 'GET';
+    if ( ! in_array($request_method, array('GET', 'HEAD'), true) ) {
+        status_header(405);
+        header('Allow: GET, HEAD');
+        header('Cache-Control: no-store');
+        exit;
+    }
+
+    $hash = strtolower(sanitize_key($hash));
+    if ( ! preg_match('/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/', $hash) ) {
+        status_header(400);
+        header('Content-Type: text/plain; charset=UTF-8');
+        echo 'Invalid avatar hash.';
+        exit;
+    }
+
+    $upstream_args = array();
+    foreach ( array('s', 'd', 'r', 'f') as $parameter ) {
+        if ( ! isset($_GET[$parameter]) || is_array($_GET[$parameter]) ) {
+            continue;
+        }
+
+        $value = sanitize_text_field(wp_unslash($_GET[$parameter]));
+        if ( 's' === $parameter ) {
+            if ( ! preg_match('/^\d+$/D', $value) ) {
+                continue;
+            }
+            $value = (string) min(512, max(1, (int) $value));
+        }
+        if ( 'r' === $parameter ) {
+            $value = strtolower($value);
+            if ( ! in_array($value, array('g', 'pg', 'r', 'x'), true) ) {
+                continue;
+            }
+        }
+        if ( 'f' === $parameter ) {
+            $value = strtolower($value);
+            if ( 'y' !== $value ) {
+                continue;
+            }
+        }
+        if ( '' !== $value && strlen($value) <= 2048 ) {
+            $upstream_args[$parameter] = $value;
+        }
+    }
+
+    $upstream_url = add_query_arg(
+        $upstream_args,
+        'https://secure.gravatar.com/avatar/' . $hash
+    );
+    $response = wp_safe_remote_get(
+        $upstream_url,
+        array(
+            'timeout' => 10,
+            'redirection' => 3,
+            'headers' => array(
+                'Accept' => 'image/*',
+            ),
+            'limit_response_size' => 1048576,
+        )
+    );
+
+    if ( is_wp_error($response) ) {
+        status_header(502);
+        header('Content-Type: text/plain; charset=UTF-8');
+        header('Cache-Control: no-store');
+        echo 'Avatar service unavailable.';
+        exit;
+    }
+
+    $status_code = (int) wp_remote_retrieve_response_code($response);
+    $content_type = wp_remote_retrieve_header($response, 'content-type');
+    $body = wp_remote_retrieve_body($response);
+
+    if ( 0 !== strpos((string) $content_type, 'image/') ) {
+        status_header(502);
+        header('Content-Type: text/plain; charset=UTF-8');
+        header('Cache-Control: no-store');
+        echo 'Invalid avatar response.';
+        exit;
+    }
+
+    status_header($status_code);
+    header('Content-Type: ' . sanitize_text_field($content_type));
+    header('Content-Length: ' . strlen($body));
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: public, max-age=86400, s-maxage=86400');
+
+    if ( 'HEAD' !== $request_method ) {
+        echo $body;
+    }
+    exit;
+}
+add_action('template_redirect', 'inlineamp_serve_avatar');
 
 // disable block editor
 add_filter('use_block_editor_for_post', '__return_false', 10);
