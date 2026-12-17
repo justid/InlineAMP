@@ -290,6 +290,94 @@
     word-break: normal;
 }
 
+.article-content code[class*="shj-lang-"] {
+    --shj-comment: #6f6f6f;
+    --shj-keyword: #8a6500;
+    --shj-string: #2f6f42;
+    --shj-number: #ad5600;
+    --shj-boolean: #286a8a;
+    --shj-function: #7250a2;
+    --shj-operator: #35657a;
+    --shj-variable: #a23d22;
+    color: inherit;
+    text-shadow: none;
+}
+
+.article-content code[class*="shj-lang-"] ::selection,
+.article-content code[class*="shj-lang-"]::selection {
+    background: rgba(219, 179, 2, 0.35);
+}
+
+.article-content code[class*="shj-lang-"] .shj-syn-cmnt {
+    color: var(--shj-comment);
+    font-style: italic;
+}
+
+.article-content code[class*="shj-lang-"] .shj-syn-kwd,
+.article-content code[class*="shj-lang-"] .shj-syn-err {
+    color: var(--shj-keyword);
+}
+
+.article-content code[class*="shj-lang-"] .shj-syn-str,
+.article-content code[class*="shj-lang-"] .shj-syn-insert {
+    color: var(--shj-string);
+}
+
+.article-content code[class*="shj-lang-"] .shj-syn-num,
+.article-content code[class*="shj-lang-"] .shj-syn-class {
+    color: var(--shj-number);
+}
+
+.article-content code[class*="shj-lang-"] .shj-syn-bool {
+    color: var(--shj-boolean);
+}
+
+.article-content code[class*="shj-lang-"] .shj-syn-func,
+.article-content code[class*="shj-lang-"] .shj-syn-section {
+    color: var(--shj-function);
+}
+
+.article-content code[class*="shj-lang-"] .shj-syn-oper,
+.article-content code[class*="shj-lang-"] .shj-syn-type {
+    color: var(--shj-operator);
+}
+
+.article-content code[class*="shj-lang-"] .shj-syn-var,
+.article-content code[class*="shj-lang-"] .shj-syn-deleted {
+    color: var(--shj-variable);
+}
+
+.article-content pre code.shj-block[class*="shj-lang-"] {
+    --shj-comment: #9b9b9b;
+    --shj-keyword: #f0cf3a;
+    --shj-string: #9bd18b;
+    --shj-number: #f4b56a;
+    --shj-boolean: #7fc8dc;
+    --shj-function: #d4b5ff;
+    --shj-operator: #a8d3e0;
+    --shj-variable: #f29a88;
+    border: 0;
+    border-radius: 0;
+    box-sizing: border-box;
+    display: block;
+    margin: 0;
+    max-width: none;
+    padding: 0;
+}
+
+.article-content pre code.shj-block[class*="shj-lang-"] > div {
+    display: flex;
+}
+
+.article-content pre code.shj-block[class*="shj-lang-"] > div > div:last-child {
+    flex: 1;
+    min-width: max-content;
+}
+
+.article-content pre code.shj-block[class*="shj-lang-"] .shj-numbers {
+    display: none;
+}
+
 .article-content blockquote,
 .mce-content-body blockquote {
     background: linear-gradient(135deg, #fffdf3, #f7f7f7);

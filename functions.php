@@ -45,6 +45,28 @@ function inlineamp_enqueue_assets() {
 			'likeNonce' => wp_create_nonce( 'inlineamp-like' ),
 		)
 	);
+
+	if ( is_singular() && ! post_password_required() ) {
+		$syntax_highlighting_path = get_template_directory() . '/js/syntax-highlighting.js';
+
+		wp_enqueue_script(
+			'inlineamp-syntax-highlighting',
+			get_template_directory_uri() . '/js/syntax-highlighting.js',
+			array(),
+			file_exists( $syntax_highlighting_path ) ? filemtime( $syntax_highlighting_path ) : null,
+			true
+		);
+
+		wp_localize_script(
+			'inlineamp-syntax-highlighting',
+			'inlineampSyntaxHighlighting',
+			array(
+				'coreUrl' => get_template_directory_uri() . '/js/vendor/speed-highlight/index.js',
+				'detectUrl' => get_template_directory_uri() . '/js/vendor/speed-highlight/detect.js',
+				'languagesUrl' => get_template_directory_uri() . '/js/vendor/speed-highlight/languages/',
+			)
+		);
+	}
 }
 add_action( 'wp_enqueue_scripts', 'inlineamp_enqueue_assets' );
 

@@ -15,6 +15,10 @@ InlineAMP is a responsive WordPress blog theme with a traditional two-column lay
 
 2. Wordpress 5.3
 
+## Code highlighting
+
+Article code is highlighted with [speed-highlight](https://github.com/speed-highlight/core). Explicit language classes such as `language-cpp`, `language-html`, `language-js`, `language-go`, `language-python`, `language-sql`, and `language-json` are supported; unmarked code is detected when possible. C++ uses speed-highlight's C grammar with support for C++ language aliases.
+
 ## Install
 
 1. Install theme
@@ -73,4 +77,4 @@ ALL Html,CSS,JavaScript,and PHP files are licensed under the GNU General Public 
 
 [http://www.gnu.org/licenses/gpl-3.0.html](http://www.gnu.org/licenses/gpl-3.0.html)
 
-All files from /lib/vendor are licensed by theirself.
+Files under `/js/vendor/speed-highlight` are from [speed-highlight](https://github.com/speed-highlight/core) and use their bundled CC0 1.0 license.
