@@ -50,8 +50,8 @@ hr {
 }
 h2.article-title {
 	margin-top: 1.3095vw;
-	font-size: 1.9048vw;
-	line-height: 2.8571vw;
+	font-size: 1.75em;
+	line-height: 1.35;
 	margin-bottom: 1.9048vw;
 }
 h2.article-title a {
@@ -722,8 +722,8 @@ margin-bottom: 0.3571vw;
 
     h2.article-title {
         margin-top: 21.9996px;
-        font-size: 32.0006px;
-        line-height: 47.9993px;
+        font-size: 1.75em;
+        line-height: 1.35;
         margin-bottom: 32.0006px;
     }
 
@@ -1378,8 +1378,8 @@ margin-bottom: 0.3571vw;
 
     h2.article-title {
         margin-top: min(5.3333vw, 20px);
-        font-size: min(5.0667vw, 16px);
-        line-height: min(6.9334vw, 26px);
+        font-size: 1.5em;
+        line-height: 1.35;
         margin-bottom: min(5.3333vw, 20px);
     }
 
