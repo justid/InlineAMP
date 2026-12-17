@@ -17,9 +17,6 @@ InlineAMP has a traditional two-column layout and its main settings are managed 
 
 == Changelog ==
 
-= Unreleased =
-* Proxy Gravatar avatars through the theme's own site URL.
-
 = 1.0.6 =
 * Init version
 
