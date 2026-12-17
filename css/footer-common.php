@@ -1,6 +1,6 @@
 /* common bottom */
 footer {
-    width: 100vw;
+    width: 100%;
     background: #222222;
     display: flex;
     justify-content: center;

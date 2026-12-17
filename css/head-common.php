@@ -1,5 +1,5 @@
 header {
-    width: 100vw;
+    width: 100%;
     height: 14.5833vw;
     background: #222222;
     display: flex;
