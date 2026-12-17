@@ -252,18 +252,21 @@ add_action('the_post', 'set_post_views');
 // add likes
 function set_post_likes()
 {
-    $id = (int)$_POST["post_id"];
-    if ( $_POST['action'] === 'likes'){
-        $raters = (int)get_post_meta($id,'likes',true);
-        if (!isset($_COOKIE['likes_'.$id])) {
-            $raters += 1;
-            setcookie('likes_'.$id,$id,time() + 99999999,'/',false,false);
-            update_post_meta($id, 'likes', $raters);
-        }
+    check_ajax_referer( 'inlineamp-like' );
 
-        wp_send_json(['likes'=>$raters, 'class'=>'likes-button-active likes-button']);
+    $id = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
+    if ( ! $id || 'publish' !== get_post_status( $id ) ) {
+        wp_send_json_error( array( 'message' => 'Invalid post.' ), 400 );
     }
-    wp_die();
+
+    $raters = (int)get_post_meta($id,'likes',true);
+    if (!isset($_COOKIE['likes_'.$id])) {
+        $raters += 1;
+        setcookie('likes_'.$id,$id,time() + 99999999,'/',false,false);
+        update_post_meta($id, 'likes', $raters);
+    }
+
+    wp_send_json(['likes'=>$raters, 'class'=>'likes-button-active likes-button']);
 }
 
 add_action('wp_ajax_nopriv_likes', 'set_post_likes');

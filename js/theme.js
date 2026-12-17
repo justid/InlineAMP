@@ -26,14 +26,15 @@
             event.preventDefault();
 
             var button = form.querySelector('.likes-button');
-            if (!button || button.disabled || typeof window.inlineTheme === 'undefined') {
+            if (!button || button.disabled || typeof window.inlineampTheme === 'undefined') {
                 return;
             }
 
             var data = new FormData(form);
+            data.append('_ajax_nonce', window.inlineampTheme.likeNonce);
             button.disabled = true;
 
-            window.fetch(window.inlineTheme.ajaxUrl, {
+            window.fetch(window.inlineampTheme.ajaxUrl, {
                 method: 'POST',
                 credentials: 'same-origin',
                 body: data
