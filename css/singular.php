@@ -4,6 +4,17 @@
 .content * {
 	max-width: 100%;
 }
+.post-featured-image {
+	margin: 0 0 2.0238vw;
+	overflow: hidden;
+	border-radius: 0.4762vw;
+	box-shadow: 0 0.3571vw 1.4286vw rgba(0, 0, 0, 0.1);
+}
+.post-featured-image-img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
 hr {
 	border: none;
 	background: #e6e6e6;
@@ -70,7 +81,7 @@ h2.article-title a {
 }
 
 .article-info .post-meta-box {
-	margin-bottom: 0.9524vw;
+    margin-bottom: min(4.2667vw, 16px);
 }
 
 .content blockquote {
@@ -669,6 +680,12 @@ margin-bottom: 0.3571vw;
         max-width: 100%;
     }
 
+    .post-featured-image {
+        margin-bottom: 34px;
+        border-radius: 8px;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.1);
+    }
+
     hr {
         border: none;
         background: #e6e6e6;
@@ -734,10 +751,6 @@ margin-bottom: 0.3571vw;
 
     .article-info .post-meta:first-child {
         margin-left: 0;
-    }
-
-    .article-info .post-meta-box {
-        margin-bottom: 16.0003px;
     }
 
     .content blockquote {
@@ -1347,6 +1360,12 @@ margin-bottom: 0.3571vw;
 }
 
 @media only screen and (max-width: 640px) {
+    .post-featured-image {
+        margin-bottom: min(5.3333vw, 20px);
+        border-radius: min(2.1333vw, 8px);
+        box-shadow: 0 min(1.6vw, 6px) min(6.4vw, 24px) rgba(0, 0, 0, 0.08);
+    }
+
     .likes-form {
         margin-bottom: min(8vw, 30px);
     }
@@ -1365,7 +1384,7 @@ margin-bottom: 0.3571vw;
     }
 
     .article-info .post-meta-box {
-        margin-bottom: 0;
+        margin-bottom: min(4.2667vw, 16px);
     }
 
     .content blockquote {

@@ -59,6 +59,10 @@ function do_nothing($str) {
 	return $str;
 }
 
+function inlineamp_sanitize_checkbox($value) {
+	return filter_var($value, FILTER_VALIDATE_BOOLEAN);
+}
+
 function my_customize_register($wp_customize) {
     // remove default section
     $wp_customize->remove_section('title_tagline');
@@ -89,6 +93,16 @@ function my_customize_register($wp_customize) {
         'default'   => '',
         'transport' => 'refresh',
         'sanitize_callback' => 'absint',
+    ) );
+
+    $wp_customize->add_section( 'article_setting' , array(
+        'title'      => __( 'Article Setting','default'),
+        'priority'   => 20,
+    ) );
+    $wp_customize->add_setting( 'show_featured_image_in_single' , array(
+        'default'   => false,
+        'transport' => 'refresh',
+        'sanitize_callback' => 'inlineamp_sanitize_checkbox',
     ) );
 
     /* Addtional JS */
@@ -190,6 +204,16 @@ function my_customize_register($wp_customize) {
             'height' => 32, 
         )
     ) );
+
+    $wp_customize->add_control(
+        'show_featured_image_in_single',
+        array(
+            'label'    => __( 'Show featured image above article content','default'),
+            'section'  => 'article_setting',
+            'settings' => 'show_featured_image_in_single',
+            'type'     => 'checkbox',
+        )
+    );
     
 };
 

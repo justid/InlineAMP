@@ -54,6 +54,11 @@
                             </div>
                         </div>
                     </div>
+                    <?php if ( get_theme_mod( 'show_featured_image_in_single', false ) && has_post_thumbnail() ): ?>
+                        <figure class="post-featured-image">
+                            <?php the_post_thumbnail( 'large', array( 'class' => 'post-featured-image-img' ) ); ?>
+                        </figure>
+                    <?php endif; ?>
                     <div class="content"> 
                         <?php 
                             if (post_password_required()) {
