@@ -1,9 +1,13 @@
 <div id="comments" class="comments content">
     <?php if (post_password_required()) : ?>
-    <p><?php _e( 'Post is password protected. Enter the password to view any comments.' ,'default'); ?></p>
+    <p><?php echo esc_html(inlineamp_frontend_text('password_message')); ?></p>
     <?php else: ?>
         <?php if (have_comments()) : ?>
-            <h2><?php comments_number(__('no responses','default'), __('one response','default'), __('% responses','default')); ?></h2>
+            <h2><?php comments_number(
+                inlineamp_frontend_text('no_responses'),
+                inlineamp_frontend_text('one_response'),
+                inlineamp_frontend_text('many_responses')
+            ); ?></h2>
             <ul>
                 <?php echo wp_list_comments(['echo'=>false]);?>
             </ul>
@@ -21,7 +25,7 @@
         <?php if ( !comments_open() && post_type_supports( get_post_type(), 'comments' ) ) : ?>
 			<p>
 			<?php 
-				$comments_closed = sprintf( __( 'Comments Off<span class="screen-reader-text"> on %s</span>','default' ), get_the_title());
+				$comments_closed = inlineamp_frontend_text('comments_off');
 				echo $comments_closed;
 			?>
 			</p>

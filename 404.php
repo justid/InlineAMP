@@ -139,11 +139,8 @@
             <div class="top-container">
                 <?php get_template_part('components/title-menus'); ?>
                 <div class="tagline">
-                    <div class="tagline-main"><?php _e( 'Page not found','default'); ?></div>
-                    <div class="tagline-sub"><?php printf(
-                        __( 'It looks like nothing was found at this location. Maybe try visiting %s directly?','default' ),
-                        '<a href="' . esc_url( home_url() ) . '">' . esc_html( get_bloginfo( 'name' ) ) . '</a>'
-                    ); ?></div>
+                    <div class="tagline-main"><?php echo esc_html(inlineamp_frontend_text('page_not_found')); ?></div>
+                    <div class="tagline-sub"><?php echo esc_html(inlineamp_frontend_text('not_found_message')); ?></div>
                 </div>
             </div>
         </header>
@@ -151,7 +148,7 @@
             <div class="main-container">
                 <div class="search-box">
                     <form role="search" method="get" class="search-form" action="<?php echo esc_url( home_url( '/' ) ); ?>">
-                        <input type="text" required class="search-field" placeholder="<?php echo esc_attr_x( 'Search &hellip;', 'placeholder','default' )?>" value="<?php echo get_search_query()?>" name="s" />
+                        <input type="text" required class="search-field" placeholder="<?php echo esc_attr(inlineamp_frontend_text('search')); ?>" value="<?php echo esc_attr(get_search_query()); ?>" name="s" />
                         <button type="submit" class="search-submit"></button>
                     </form>
                 </div>

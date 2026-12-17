@@ -48,10 +48,10 @@
                             <?php echo get_the_excerpt() ?>
                         </div>
                         <div class="flex-box justify-between">
-                            <a href="<?php the_permalink(); ?>" class="read-more"><?php _e('Read more','default'); ?><span class="iconfont icon-ml-readmore">&#xe649;</span></a>
+                            <a href="<?php the_permalink(); ?>" class="read-more"><?php echo esc_html(inlineamp_frontend_text('read_more')); ?><span class="iconfont icon-ml-readmore">&#xe649;</span></a>
                             <div class="flex-box post-meta-box">
                                 <?php if ($edit_link = get_edit_post_link(get_the_ID())): ?>
-                                    <a class="post-meta edit-link" href="<?php echo esc_url($edit_link);?>"><span class="iconfont icon-mr-postmeta">&#xe633;</span><?php _e('Edit','default')?></a>
+                                    <a class="post-meta edit-link" href="<?php echo esc_url($edit_link);?>"><span class="iconfont icon-mr-postmeta">&#xe633;</span><?php echo esc_html(inlineamp_frontend_text('edit')); ?></a>
                                 <?php endif; ?>
                                 <a class="post-meta" href="<?php the_permalink() ?>#comments"><span class="iconfont icon-mr-postmeta">&#xe630;</span><?php comments_number('0', '1', '%'); ?></a>
                                 <a class="post-meta" href="<?php the_permalink() ?>"><span class="iconfont icon-mr-postmeta">&#xe62e;</span><?php echo (int)get_post_meta(get_the_ID(), 'views', true); ?></a>
@@ -63,7 +63,7 @@
                                 <?php echo get_the_date('d') ?>
                             </div>
                             <div class="post-month">
-                                <?php echo get_the_date('M') ?>
+                                <?php echo esc_html(inlineamp_localized_post_month()); ?>
                             </div>  
                         </div>
                     </div> 

@@ -11,17 +11,20 @@
                 );
             ?>
         </div>
-        <div class="footer-copyright">
-            <p>
-                Copyright &copy;<?php echo date_i18n(_x( 'Y', 'copyright date format','default'));?> 
-                <a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo get_theme_mod('blog_title'); ?></a>     
-                . All Rights Reserved.
-            </p>
-            <p>
-                <a href="<?php echo esc_url( __( 'https://wordpress.org/','default') ); ?>"><?php _e( 'Powered by WordPress','default'); ?></a> 
-                    • 
-                <a href="https://github.com/justid/InlineAMP">Theme Inline AMP</a>
-            </p>
+        <div class="footer-bottom">
+            <?php inlineamp_render_language_switcher(); ?>
+            <div class="footer-copyright">
+                <p>
+                    Copyright &copy;<?php echo esc_html(date_i18n('Y')); ?>
+                    <a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo esc_html(get_theme_mod('blog_title')); ?></a>.
+                    <?php echo esc_html(inlineamp_frontend_text('all_rights_reserved')); ?>
+                </p>
+                <p>
+                    <a href="<?php echo esc_url('https://wordpress.org/'); ?>"><?php echo esc_html(inlineamp_frontend_text('powered_by')); ?></a>
+                    <span aria-hidden="true">•</span>
+                    <a href="https://github.com/justid/InlineAMP">Theme Inline AMP</a>
+                </p>
+            </div>
         </div>
     </div>
 </footer>

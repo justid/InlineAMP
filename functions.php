@@ -1,6 +1,10 @@
 <?php
 if ( ! isset( $content_width ) ) $content_width = 1680;
 
+require_once get_template_directory() . '/inc/inlineamp-i18n.php';
+require_once get_template_directory() . '/inc/inlineamp-translations.php';
+require_once get_template_directory() . '/inc/inlineamp-translation-admin.php';
+
 function theme_support() {
 	add_theme_support('post-thumbnails');
 	add_theme_support('automatic-feed-links');
@@ -346,8 +350,8 @@ class my_search extends WP_Widget {
 		}
 
         echo 
-        '<form target="_top" role="search" method="get" class="search-form" action="'.trailingslashit(follow_scheme_replace(get_site_url())).'">
-            <input required type="text" class="search-field" placeholder="' . esc_attr_x( 'Search &hellip;', 'placeholder','default' ) . '" value="' . get_search_query() . '" name="s" />
+        '<form target="_top" role="search" method="get" class="search-form" action="'.esc_url(home_url('/')).'">
+            <input required type="text" class="search-field" placeholder="' . esc_attr(inlineamp_frontend_text('search')) . '" value="' . esc_attr(get_search_query()) . '" name="s" />
             <button type="submit" class="search-submit"></button>
         </form>';
 
@@ -416,7 +420,7 @@ function my_comment_form()
                     sprintf(
                         '<input id="author" name="author" type="text" value="%s" size="30" maxlength="245"  placeholder="%s" />',
                         esc_attr( $commenter['comment_author'] ),
-                        __( 'Name','default' ).'*'
+                        esc_html(inlineamp_frontend_text('comment_name')).'*'
                     )
                 ),
                 'email'  => sprintf(
@@ -424,7 +428,7 @@ function my_comment_form()
                     sprintf(
                         '<input id="email" name="email" type="email" value="%s" size="30" maxlength="100" aria-describedby="email-notes"  placeholder="%s" />',
                         esc_attr( $commenter['comment_author_email'] ),
-                        __( 'Email','default' ).'*'
+                        esc_html(inlineamp_frontend_text('comment_email')).'*'
                     )
                 ),
                 'url'    => sprintf(
@@ -432,15 +436,17 @@ function my_comment_form()
                     sprintf(
                         '<input id="url" name="url" type="url" value="%s" size="30" maxlength="200" placeholder="%s" />',
                         esc_attr( $commenter['comment_author_url'] ),
-                        __( 'Website','default' )
+                        esc_html(inlineamp_frontend_text('comment_website'))
                     )
                 ),
               ),
               'comment_notes_before' => '',
+              'label_submit' => inlineamp_frontend_text('comment_submit'),
+              'title_reply' => inlineamp_frontend_text('comment_reply'),
               'comment_field' =>
               '<div class="comment-error" aria-live="polite"></div>
               <p class="comment-form-comment">
-              <textarea id="comment" class="comment-content" name="comment" maxlength="65525" placeholder="'.__('Comment Content','default').'*"></textarea>
+              <textarea id="comment" class="comment-content" name="comment" maxlength="65525" placeholder="'.esc_attr(inlineamp_frontend_text('comment_content')).'*"></textarea>
               </p>',
     ));
 }

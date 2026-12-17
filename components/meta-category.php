@@ -1,7 +1,7 @@
 <div class="flex-box meta-category">
 <?php $category = get_the_category();
     foreach($category as $cate) {
-        echo '<a class="post-cate" href="'.get_category_link($cate->term_id).'">'.$cate->cat_name.'</a>'; 
+        echo '<a class="post-cate" href="'.esc_url(get_category_link($cate->term_id)).'">'.esc_html(inlineamp_translate_term_name($cate->cat_name)).'</a>';
     }
 ?>
 <?php if (is_sticky()):?>

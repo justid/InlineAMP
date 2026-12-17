@@ -45,12 +45,12 @@
                         <div class="flex-box"> 
                             <div class="flex-box post-meta-box">
                                 <a class="post-meta" href="<?php echo esc_url( get_author_posts_url( get_the_author_meta( 'ID' ) ) ) ?>"><span class="iconfont icon-mr-postmeta">&#xe644;</span><?php esc_html(the_author()); ?></a>
-                                <span class="post-meta" ><span class="iconfont icon-mr-postmeta">&#xe643;</span><?php the_time( get_option( 'date_format' ) ); ?></span>
+                                <span class="post-meta" ><span class="iconfont icon-mr-postmeta">&#xe643;</span><?php echo esc_html(inlineamp_localized_post_date()); ?></span>
                                 <span class="post-meta" ><span class="iconfont icon-mr-postmeta">&#xe630;</span><?php comments_number('0', '1', '%'); ?></span>
                                 <span class="post-meta" ><span class="iconfont icon-mr-postmeta">&#xe62e;</span><?php echo (int)get_post_meta(get_the_ID(), 'views', true); ?></span>
                                 <span class="post-meta" ><span class="iconfont icon-mr-postmeta icon-like-sp">&#xe64a;</span><span class="post-like-count"><?php echo (int)get_post_meta(get_the_ID(),'likes',true); ?></span></span>
                                 <?php if ($edit_link = get_edit_post_link(get_the_ID())): ?>
-                                    <a class="post-meta edit-link" href="<?php echo esc_url($edit_link);?>"><span class="iconfont icon-mr-postmeta">&#xe633;</span><?php _e('Edit','default')?></a>
+                                    <a class="post-meta edit-link" href="<?php echo esc_url($edit_link);?>"><span class="iconfont icon-mr-postmeta">&#xe633;</span><?php echo esc_html(inlineamp_frontend_text('edit')); ?></a>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -96,21 +96,32 @@
                     ?>
                     <div class="nav-previous">
                         <?php if (!empty($prev_post)): ?>
-                            <a class="post-nav-link-active" title="<?php echo $prev_post->post_title;?>" href="<?php echo get_permalink($prev_post->ID); ?>"><?php _e('Previous Post','default')?></a>
+                            <a class="post-nav-link-active" title="<?php echo esc_attr(get_the_title($prev_post->ID)); ?>" href="<?php echo esc_url(get_permalink($prev_post->ID)); ?>"><?php echo esc_html(inlineamp_frontend_text('previous_post')); ?></a>
                         <?php else: ?>
-                            <a><?php _e('Previous Post','default')?></a>
+                            <a><?php echo esc_html(inlineamp_frontend_text('previous_post')); ?></a>
                         <?php endif; ?>      
                     </div>
                     <div class="nav-next">
                         <?php if (!empty($next_post)): ?>
-                            <a class="post-nav-link-active" title="<?php echo $next_post->post_title;?>" href="<?php echo get_permalink($next_post->ID);?>"><?php _e('Next Post','default')?></a>
+                            <a class="post-nav-link-active" title="<?php echo esc_attr(get_the_title($next_post->ID)); ?>" href="<?php echo esc_url(get_permalink($next_post->ID));?>"><?php echo esc_html(inlineamp_frontend_text('next_post')); ?></a>
                         <?php else: ?>
-                            <a><?php _e('Next Post','default')?></a>
+                            <a><?php echo esc_html(inlineamp_frontend_text('next_post')); ?></a>
                         <?php endif; ?>
                     </div>
                 </nav>
                 <div class="post-tags">
-                    <?php if ( get_the_tags() ) { the_tags('', '', ''); } ?>
+                    <?php
+                    $post_tags = get_the_tags();
+                    if ( $post_tags ) {
+                        foreach ( $post_tags as $post_tag ) {
+                            printf(
+                                '<a href="%s">%s</a> ',
+                                esc_url(get_tag_link($post_tag->term_id)),
+                                esc_html(inlineamp_translate_term_name($post_tag->name))
+                            );
+                        }
+                    }
+                    ?>
                 </div>
                 <?php comments_template(); ?>
             </div>

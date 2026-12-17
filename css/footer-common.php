@@ -6,6 +6,7 @@ footer {
     justify-content: center;
     flex-shrink: 0;
 }
+
 .footer-container {
     width: 71.4286vw;
     height: 100%;
@@ -14,17 +15,56 @@ footer {
     flex-direction: column;
 }
 
+.inlineamp-language-switcher {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.3571vw;
+    padding: 0;
+    margin: 0;
+}
+.inlineamp-language-switcher a {
+    color: #b8b8b8;
+    text-decoration: none;
+    font-size: 0.8929vw;
+    line-height: 1;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    padding: 0.5357vw 0.8333vw;
+    transition: color .2s ease, background-color .2s ease, border-color .2s ease;
+}
+.inlineamp-language-switcher a:hover,
+.inlineamp-language-switcher a.is-active {
+    color: #DBB302;
+    background: rgba(219, 179, 2, 0.08);
+    border-color: rgba(219, 179, 2, 0.48);
+}
+
+.footer-bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.1905vw;
+    padding: 2.0833vw 0 1.7857vw;
+}
+
 .footer-container .footer-copyright {
-    margin-bottom: 1.1905vw;
-    margin-top: 2.3438vw;
+    margin: 0;
 }
 
 .footer-container .footer-copyright, .footer-container .footer-copyright a{
     text-align: center;
     font-size: 0.8333vw;
     color: #8A8A8A;
-    line-height: 0.5952vw;
+    line-height: 1.6;
     text-decoration: none;
+}
+.footer-container .footer-copyright p {
+    margin: 0;
+}
+.footer-container .footer-copyright p + p {
+    margin-top: 0.3571vw;
 }
 .footer-menus>nav {
     margin-top: 2.893vw;
@@ -99,16 +139,26 @@ footer {
 	}
 
 	.footer-container .footer-copyright {
-		margin-bottom: 20.0004px;
-		margin-top: 48.6024px;
+		margin: 0;
 	}
 
 	.footer-container .footer-copyright, .footer-container .footer-copyright a{
 		text-align: center;
 		font-size: 13.9994px;
 		color: #8A8A8A;
-		line-height: 9.9994px;
+		line-height: 1.6;
 		text-decoration: none;
+	}
+	.footer-bottom {
+		gap: 20px;
+		padding: 35px 0 30px;
+	}
+	.inlineamp-language-switcher {
+		gap: 6px;
+	}
+	.inlineamp-language-switcher a {
+		font-size: 15px;
+		padding: 9px 14px;
 	}
 	.footer-menus>nav {
 		margin-top: 48.6024px;
@@ -206,7 +256,7 @@ footer {
 
     .footer-container .footer-copyright, .footer-container .footer-copyright a {
         font-size: 2.9333vw;
-        line-height: 2.9333vw;
+        line-height: 1.7;
     }
 
     .footer-container .footer-copyright p {
@@ -216,6 +266,20 @@ footer {
     .footer-container .footer-copyright {
         margin-top: 0;
         margin-bottom: 0;
+    }
+    .footer-bottom {
+        width: 100%;
+        gap: 4.8vw;
+        padding: 0;
+    }
+    .inlineamp-language-switcher {
+        gap: 2vw;
+        width: 92vw;
+        margin: 0 auto;
+    }
+    .inlineamp-language-switcher a {
+        font-size: 3.2vw;
+        padding: 2vw 3.2vw;
     }
 
 }
