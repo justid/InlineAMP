@@ -763,4 +763,7 @@ add_filter( 'map_meta_cap', function( $caps, $cap, $user_id, $args ) {
     return $caps;
 }, 1, 4 );
 
+// 禁止编辑器可视模式
+add_filter( 'user_can_richedit', '__return_false' );
+
 
