@@ -1,7 +1,7 @@
 
 # InlineAMP
 
- InlineAMP has a traditional two-column layer, it's designed for easy-to-use and friendly-to-admin, all settings go to the theme customizer. we used a lot of modern tech such as **flex layer**, **Pure CSS** design. Our theme page was fully supported **AMP spec**, which has much better **SEO** experiences. It's welcome to submit issues or make a pull request, we will respond as soon as possible.
+InlineAMP is a responsive WordPress blog theme with a traditional two-column layout. It uses standard HTML, CSS, and JavaScript, with its main appearance settings managed through the WordPress Customizer.
 
 [Online Demo](https://hhacker.com)
 
@@ -15,15 +15,11 @@
 
 2. Wordpress 5.3
 
-3. [AMP plugin](https://wordpress.org/plugins/amp/)
-
 ## Install
 
 1. Install theme
 
-2. Install AMP plugin
-
-3. Setting AMP plugin to **Standard** Website Mode
+2. Activate it in **Appearance > Themes**
 
 ## Changelog
 
@@ -59,7 +55,7 @@ Nothing there
 
 ## KEYWORDS
 
-1. AMP Ready
+1. Standard HTML
 
 2. Pure CSS
 

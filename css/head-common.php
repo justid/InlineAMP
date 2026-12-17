@@ -94,6 +94,8 @@ header {
     position: fixed;
     bottom: 4.6354vw;
     overflow: hidden;
+    border: 0;
+    padding: 0;
 }
 
 /* fix style for big screen */
@@ -174,8 +176,6 @@ header {
 		cursor: pointer;
 		
 		position: fixed;
-		position: -webkit-sticky;
-		position: sticky;
 		top: -100.0003px;
 		transform: translateY(100vh);
 		overflow: hidden;

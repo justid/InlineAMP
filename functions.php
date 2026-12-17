@@ -2,9 +2,6 @@
 if ( ! isset( $content_width ) ) $content_width = 1680;
 
 function theme_support() {
-	remove_all_actions('wp_head');
-	add_action( 'wp_head', '_wp_render_title_tag', 1 );
-
 	add_theme_support('post-thumbnails');
 	add_theme_support('automatic-feed-links');
 	add_theme_support( 'title-tag' );
@@ -28,6 +25,28 @@ function theme_support() {
 
 
 add_action( 'after_setup_theme', 'theme_support' );
+
+function inlineamp_enqueue_assets() {
+	$script_path = get_template_directory() . '/js/theme.js';
+
+	wp_enqueue_script(
+		'inlineamp-theme',
+		get_template_directory_uri() . '/js/theme.js',
+		array(),
+		file_exists( $script_path ) ? filemtime( $script_path ) : null,
+		true
+	);
+
+	wp_localize_script(
+		'inlineamp-theme',
+		'inlineampTheme',
+		array(
+			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+			'likeNonce' => wp_create_nonce( 'inlineamp-like' ),
+		)
+	);
+}
+add_action( 'wp_enqueue_scripts', 'inlineamp_enqueue_assets' );
 
 function my_post_thumbnail() {
     $img_url = wp_get_attachment_url(get_post_thumbnail_id());
@@ -75,8 +94,7 @@ function my_customize_register($wp_customize) {
     /* Addtional JS */
     $wp_customize->add_section( 'more_js' , array(
         'title'      => __( 'Additional JS','default'),
-        'description' => __('You can paste your additional js code here, such as Google Adsense or Google Analytics code.
-        <br /><b>Theses code should follow the AMP Spec.</b>','default'),
+        'description' => __('You can paste your additional JavaScript code here, such as Google AdSense or Google Analytics code.','default'),
     ) );
     $wp_customize->add_setting( 'header_js' , array(
         'default'   => '',
@@ -335,21 +353,11 @@ function my_sidebar_registration() {
 
 add_action( 'widgets_init', 'my_sidebar_registration' );
 
-
 // comments form
 remove_action( 'comment_form', 'wp_comment_form_unfiltered_html_nonce' );
 
-function str_replace_first($search, $replace, $subject) {
-    $pos = strpos($subject, $search);
-    if ($pos !== false) {
-        return substr_replace($subject, $replace, $pos, strlen($search));
-    }
-    return $subject;
-}
-
 function my_comment_form() 
 {
-    ob_start();
     $commenter = wp_get_current_commenter();
     comment_form(
         array('format'=>"html5", 
@@ -381,104 +389,18 @@ function my_comment_form()
               ),
               'comment_notes_before' => '',
               'comment_field' =>
-              '<div class="comment-error" submit-error>
-                <template type="amp-mustache">
-                    {{{msg}}}
-                </template>
-              </div>
+              '<div class="comment-error" aria-live="polite"></div>
               <p class="comment-form-comment">
               <textarea id="comment" class="comment-content" name="comment" maxlength="65525" placeholder="'.__('Comment Content','default').'*"></textarea>
               </p>',
-              'action'=> follow_scheme_replace(get_site_url(null, '/wp-admin/admin-ajax.php?action=amp_comment_submit')),
     ));
-    $comment_form = ob_get_clean();
-    $comment_form = str_replace_first('<form action', '<form on="submit-success:AMP.navigateTo(url=event.response.url)" action-xhr', $comment_form);
-    echo $comment_form ;
 }
-
-function amp_comment_submit(){
-    $comment = wp_handle_comment_submission( wp_unslash( $_POST ) );
-
-    if ( is_wp_error( $comment ) ) {
-        $data = intval( $comment->get_error_data() );
-        if ( ! empty( $data ) ) {
-            status_header(500);
-            wp_send_json(array('msg' => $comment->get_error_message(),
-                            'response' => $data));
-        }
-    }
-    else {
-        $comment_page = get_page_of_comment($comment->comment_ID);
-        $location = get_comment_link($comment);
-        // Add specific query arguments to display the awaiting moderation message.
-        if ( 'unapproved' === wp_get_comment_status( $comment ) && ! empty( $comment->comment_author_email ) ) {
-            $location = add_query_arg(
-                array(
-                    'unapproved'      => $comment->comment_ID,
-                    'moderation-hash' => wp_hash( $comment->comment_date_gmt ),
-                ),
-                $location
-            );
-        }
-
-        $location = add_query_arg(
-            array(
-                'rand'      => rand(),
-            ),
-            $location
-        );
-        do_action( 'set_comment_cookies', $comment, wp_get_current_user(), $_POST['wp-comment-cookies-consent'] );
-
-        wp_send_json(array(
-            'success' => true, 
-            'url'=>follow_scheme_replace($location)
-        ));
-    }
-}
-add_action('wp_ajax_amp_comment_submit', 'amp_comment_submit');
-add_action('wp_ajax_nopriv_amp_comment_submit', 'amp_comment_submit');
 
 // load minify css
 function load_css($slug, $name = null)
 {
     get_template_part($slug, $name);
 }
-
-// for password protected posts
-function post_password()
-{
-	$post   = get_post();
-	$label  = 'pwbox-' . ( empty( $post->ID ) ? rand() : $post->ID );
-	$output = '<form  on="submit-success:AMP.navigateTo(url=event.response.url)" action-xhr="' . follow_scheme_replace(get_site_url(null, '/wp-admin/admin-ajax.php?action=amp_post_password')) . '" class="post-password-form" method="post">
-	<p>' . __( 'This content is password protected. To view it please enter your password below:' ,'default') . '</p>
-	<p><label for="' . $label . '">' . __( 'Password:' ,'default') . ' <input name="post_password" id="' . $label . '" type="password" size="20" /></label> <input type="submit" name="Submit" value="' . esc_attr_x( 'Enter', 'post password form','default' ) . '" /></p></form>
-    ';
-    
-	return apply_filters( 'the_password_form', $output );
-}
-
-function amp_post_password(){
-    require_once ABSPATH . WPINC . '/class-phpass.php';
-    $hasher = new PasswordHash( 8, true );
-
-    $expire  = apply_filters( 'post_password_expires', time() + 10 * DAY_IN_SECONDS );
-    $referer = wp_get_referer();
-
-    if ( $referer ) {
-        $secure = ( 'https' === parse_url( $referer, PHP_URL_SCHEME ) );
-    } else {
-        $secure = false;
-    }
-
-    setcookie( 'wp-postpass_' . COOKIEHASH, $hasher->HashPassword( wp_unslash( $_POST['post_password'] ) ), $expire, COOKIEPATH, COOKIE_DOMAIN, $secure );
-
-    wp_send_json(array(
-        'success' => true, 
-        'url'=>follow_scheme_replace($referer)
-    ));
-}
-add_action('wp_ajax_amp_post_password', 'amp_post_password');
-add_action('wp_ajax_nopriv_amp_post_password', 'amp_post_password');
 
 // more excerpt
 function reset_excerpt_length($length) {

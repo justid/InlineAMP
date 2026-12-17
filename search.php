@@ -1,8 +1,8 @@
 <!doctype html>
-<html amp <?php language_attributes(); ?>>
+<html <?php language_attributes(); ?>>
     <head>
         <?php get_header() ?>
-        <style amp-custom>
+        <style>
 <?php load_css("css/global") ?>
 <?php load_css("css/head",'common') ?>
 <?php load_css("css/head",'menu') ?>            
@@ -142,7 +142,8 @@
         }
         </style>
     </head>
-    <body>
+    <body <?php body_class(); ?>>
+        <?php wp_body_open(); ?>
         <?php
         echo get_theme_mod('body_js', '');
         ?>
@@ -157,7 +158,7 @@
                 <?php get_template_part('components/title-menus'); ?>
                 <div class="search-box">
                     <h2><?php echo sprintf( __( 'Search Results %1$s %2$s' ), '', '') ?></h2>
-                    <form target="_top" role="search" method="get" class="search-form" action="<?php echo follow_scheme_replace(get_site_url()) ?>">
+                    <form role="search" method="get" class="search-form" action="<?php echo esc_url( home_url( '/' ) ); ?>">
                         <input type="text" required class="search-field" placeholder="<?php echo esc_attr_x( 'Search &hellip;', 'placeholder','default' )?>" value="<?php echo get_search_query()?>" name="s" />
                         <button type="submit" class="search-submit"></button>
                     </form>
@@ -174,13 +175,9 @@
                 <?php endif; ?>
                 <?php while (have_posts()) : the_post(); ?>
                     <article class="list-box">
-                    <?php if ($thumb = my_post_thumbnail()): ?>
+                    <?php if ( has_post_thumbnail() ): ?>
                     <a href="<?php the_permalink() ?>" class="title-img">
-                        <amp-img class="contain"
-                            src="<?php echo $thumb?>"
-                            layout="fill"
-                        >
-                        </amp-img>  
+                        <?php the_post_thumbnail( 'large', array( 'class' => 'contain', 'loading' => 'lazy' ) ); ?>
                     </a>
                     <?php endif; ?>
                     <div class="post-info">

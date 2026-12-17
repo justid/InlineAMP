@@ -456,15 +456,22 @@ a.wp-block-file__button:after {
 	margin-right: 1.7857vw;
 }
 
-amp-social-share.rounded {
+.social-share a.rounded {
+	width: 100%;
+	height: 100%;
 	display: flex;
+	align-items: center;
+	justify-content: center;
 	border-radius: 50%;
-	background-size: 60%;
 	color: #fff;
 	background-color: black;
+	font-family: Arial, sans-serif;
+	font-size: 0.8333vw;
+	line-height: 1;
+	text-decoration: none;
 }
 
-amp-social-share.rounded:hover {
+.social-share a.rounded:hover {
 	background-color: #DBB302;
 }
 
@@ -1162,15 +1169,22 @@ margin-bottom: 0.3571vw;
         margin-right: 29.9998px;
     }
 
-    amp-social-share.rounded {
+    .social-share a.rounded {
+        width: 100%;
+        height: 100%;
         display: flex;
+        align-items: center;
+        justify-content: center;
         border-radius: 50%;
-        background-size: 60%;
         color: #fff;
         background-color: black;
+        font-family: Arial, sans-serif;
+        font-size: 14px;
+        line-height: 1;
+        text-decoration: none;
     }
 
-    amp-social-share.rounded:hover {
+    .social-share a.rounded:hover {
         background-color: #DBB302;
     }
 

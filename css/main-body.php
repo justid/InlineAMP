@@ -22,14 +22,19 @@ main {
     width: 48.2143vw;
     height: 17.8571vw;
     position: relative;
+    display: block;
+    overflow: hidden;
 }
 
-.title-img amp-img.contain img {
+.title-img img.contain {
+    width: 100%;
+    height: 100%;
+    display: block;
     object-fit: cover;
     object-position: top;
     transition: all .5s;
 }
-a.title-img:hover amp-img.contain img {
+a.title-img:hover img.contain {
     object-fit: cover;
     transform: scale(1.08);
     -webkit-transform: scale(1.08);

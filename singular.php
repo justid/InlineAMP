@@ -1,11 +1,8 @@
 <!doctype html>
-<html amp <?php language_attributes(); ?>>
+<html <?php language_attributes(); ?>>
     <head>
         <?php get_header() ?>
-        <script async custom-element="amp-bind" src="https://cdn.ampproject.org/v0/amp-bind-0.1.js"></script>
-        <script async custom-element="amp-social-share" src="https://cdn.ampproject.org/v0/amp-social-share-0.1.js"></script>
-        <script async custom-template="amp-mustache" src="https://cdn.ampproject.org/v0/amp-mustache-0.2.js"></script>
-        <style amp-custom>
+        <style>
 <?php load_css("css/global") ?>
 <?php load_css("css/head",'common') ?>
 <?php load_css("css/head",'menu') ?>            
@@ -17,7 +14,8 @@
 
         </style>
     </head>
-    <body>
+    <body <?php body_class(); ?>>
+        <?php wp_body_open(); ?>
         <?php
         echo get_theme_mod('body_js', '');
         ?>
@@ -49,7 +47,7 @@
                                 <span class="post-meta" ><span class="iconfont icon-mr-postmeta">&#xe643;</span><?php the_time( get_option( 'date_format' ) ); ?></span>
                                 <span class="post-meta" ><span class="iconfont icon-mr-postmeta">&#xe630;</span><?php comments_number('0', '1', '%'); ?></span>
                                 <span class="post-meta" ><span class="iconfont icon-mr-postmeta">&#xe62e;</span><?php echo (int)get_post_meta(get_the_ID(), 'views', true); ?></span>
-                                <span class="post-meta" ><span class="iconfont icon-mr-postmeta icon-like-sp">&#xe64a;</span><span [text]="likes"><?php echo (int)get_post_meta(get_the_ID(),'likes',true); ?></span></span>
+                                <span class="post-meta" ><span class="iconfont icon-mr-postmeta icon-like-sp">&#xe64a;</span><span class="post-like-count"><?php echo (int)get_post_meta(get_the_ID(),'likes',true); ?></span></span>
                                 <?php if ($edit_link = get_edit_post_link(get_the_ID())): ?>
                                     <a class="post-meta edit-link" href="<?php echo esc_url($edit_link);?>"><span class="iconfont icon-mr-postmeta">&#xe633;</span><?php _e('Edit','default')?></a>
                                 <?php endif; ?>
@@ -59,9 +57,9 @@
                     <div class="content"> 
                         <?php 
                             if (post_password_required()) {
-                                echo post_password();
+                                echo get_the_password_form();
                             } else {
-                                echo apply_filters('the_content', get_the_content()); 
+                                the_content();
                             }
                         ?>
                         <?php
@@ -77,13 +75,11 @@
                 <form
                 class="likes-form"
                 method="post"
-                action-xhr="<?php echo follow_scheme_replace(get_site_url(null, '/wp-admin/admin-ajax.php'))?>"
-                target="_top"
-                on="submit-success: AMP.setState({'likes': event.response.likes,'likesClass': event.response.class})"
+                action="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>"
                 >
                     <input type="hidden" name="post_id" value="<?php echo get_the_ID() ?>" />
                     <input type="hidden" name="action" value="likes" />
-                    <button type="submit" [class]="likesClass" class="likes-button <?php if (isset($_COOKIE['likes_'.get_the_ID()])) echo 'likes-button-active';?>"  [text]="likes">
+                    <button type="submit" class="likes-button <?php if (isset($_COOKIE['likes_'.get_the_ID()])) echo 'likes-button-active';?>">
                     <?php echo (int)get_post_meta(get_the_ID(),'likes',true); ?>
                     </button>
                 </form>
@@ -107,27 +103,32 @@
                         <?php endif; ?>
                     </div>
                 </nav>
+                <?php
+                    $share_url = rawurlencode( get_permalink() );
+                    $share_title = rawurlencode( get_the_title() );
+                    $share_image = rawurlencode( (string) get_the_post_thumbnail_url( get_the_ID(), 'full' ) );
+                ?>
                 <div class="social-share">
                     <div class="social-share-box">
-                        <amp-social-share class="rounded" type="email" layout="responsive"  width="20" height="20"></amp-social-share>
+                        <a class="rounded" href="<?php echo esc_url( 'mailto:?subject=' . $share_title . '&body=' . $share_url ); ?>" aria-label="<?php esc_attr_e( 'Share by email', 'default' ); ?>">Email</a>
                     </div>
                     <div class="social-share-box">
-                        <amp-social-share class="rounded" type="linkedin" layout="responsive" width="20" height="20"></amp-social-share>
+                        <a class="rounded" href="<?php echo esc_url( 'https://www.linkedin.com/sharing/share-offsite/?url=' . $share_url ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Share on LinkedIn', 'default' ); ?>">in</a>
                     </div>
                     <div class="social-share-box">
-                        <amp-social-share class="rounded" type="pinterest" layout="responsive" data-param-media="https://amp.dev/static/samples/img/amp.jpg" width="20" height="20"></amp-social-share>
+                        <a class="rounded" href="<?php echo esc_url( 'https://pinterest.com/pin/create/button/?url=' . $share_url . '&description=' . $share_title . '&media=' . $share_image ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Share on Pinterest', 'default' ); ?>">P</a>
                     </div>
                     <div class="social-share-box">
-                        <amp-social-share class="rounded" type="tumblr" layout="responsive" width="20" height="20"></amp-social-share>
+                        <a class="rounded" href="<?php echo esc_url( 'https://www.tumblr.com/widgets/share/tool?canonicalUrl=' . $share_url . '&title=' . $share_title ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Share on Tumblr', 'default' ); ?>">t</a>
                     </div>
                     <div class="social-share-box">
-                        <amp-social-share class="rounded" type="twitter" layout="responsive" width="20" height="20"></amp-social-share>
+                        <a class="rounded" href="<?php echo esc_url( 'https://twitter.com/intent/tweet?url=' . $share_url . '&text=' . $share_title ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Share on X', 'default' ); ?>">X</a>
                     </div>
                     <div class="social-share-box">
-                        <amp-social-share class="rounded" type="whatsapp" layout="responsive" width="20" height="20"></amp-social-share>
+                        <a class="rounded" href="<?php echo esc_url( 'https://wa.me/?text=' . $share_title . '%20' . $share_url ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Share on WhatsApp', 'default' ); ?>">W</a>
                     </div>
                     <div class="social-share-box">
-                        <amp-social-share class="rounded" type="line" layout="responsive" width="20" height="20"></amp-social-share>
+                        <a class="rounded" href="<?php echo esc_url( 'https://social-plugins.line.me/lineit/share?url=' . $share_url ); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php esc_attr_e( 'Share on LINE', 'default' ); ?>">L</a>
                     </div>
                 </div>
                 <div class="post-tags">

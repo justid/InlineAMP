@@ -25,9 +25,4 @@
         </div>
     </div>
 </footer>
-<?php 
-    if (is_customize_preview() || is_user_logged_in()) {
-		wp_footer(); 
-	}
-	
-?>
+<?php wp_footer(); ?>

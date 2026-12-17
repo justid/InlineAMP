@@ -1,8 +1,8 @@
 <!doctype html>
-<html amp <?php language_attributes(); ?>>
+<html <?php language_attributes(); ?>>
     <head>
         <?php get_header() ?>
-        <style amp-custom>
+        <style>
 <?php load_css("css/global") ?>
 <?php load_css("css/head",'common') ?>
 <?php load_css("css/head",'menu') ?>            
@@ -21,7 +21,8 @@
 
         </style>
     </head>
-    <body>
+    <body <?php body_class(); ?>>
+        <?php wp_body_open(); ?>
         <?php
         echo get_theme_mod('body_js', '');
         ?>
@@ -47,13 +48,9 @@
                 <div class="post-list">
                 <?php while (have_posts()) : the_post(); ?>
                     <article class="list-box">
-                    <?php if ($thumb = my_post_thumbnail()): ?>
+                    <?php if ( has_post_thumbnail() ): ?>
                     <a href="<?php the_permalink() ?>" class="title-img">
-                        <amp-img class="contain"
-                            src="<?php echo $thumb?>"
-                            layout="fill"
-                        >
-                        </amp-img>  
+                        <?php the_post_thumbnail( 'large', array( 'class' => 'contain', 'loading' => 'lazy' ) ); ?>
                     </a>
                     <?php endif; ?>
                     <div class="post-info">
