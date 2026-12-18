@@ -496,6 +496,7 @@
 
 .article-content table,
 .mce-content-body table {
+    table-layout: fixed;
     border-collapse: collapse;
     border-spacing: 0;
     margin: 1.8em 0;
