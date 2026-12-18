@@ -32,9 +32,15 @@ function inlineamp_get_post_translations($post_id) {
     return is_array($translations) ? $translations : array();
 }
 
+function inlineamp_translatable_post_types() {
+    return array('post', 'page');
+}
+
 function inlineamp_is_translatable_post($post_id) {
     $post = get_post($post_id);
-    return $post && 'post' === $post->post_type && 'publish' === $post->post_status;
+    return $post
+        && in_array($post->post_type, inlineamp_translatable_post_types(), true)
+        && 'publish' === $post->post_status;
 }
 
 function inlineamp_get_post_translation($post_id, $language = null) {
@@ -67,7 +73,7 @@ function inlineamp_visible_translated_post_ids($language = null) {
     }
 
     $post_ids = get_posts(array(
-        'post_type' => 'post',
+        'post_type' => inlineamp_translatable_post_types(),
         'post_status' => 'publish',
         'posts_per_page' => -1,
         'fields' => 'ids',
@@ -115,7 +121,8 @@ add_filter('get_previous_post_where', 'inlineamp_filter_adjacent_post_where', 30
 add_filter('get_next_post_where', 'inlineamp_filter_adjacent_post_where', 30);
 
 function inlineamp_enforce_single_translation_visibility() {
-    if ( is_admin() || inlineamp_current_language() === inlineamp_default_language() || ! is_singular('post') ) {
+    if ( is_admin() || inlineamp_current_language() === inlineamp_default_language()
+        || ! is_singular(inlineamp_translatable_post_types()) ) {
         return;
     }
     $post_id = get_queried_object_id();
@@ -238,7 +245,7 @@ function inlineamp_translate_post($post_id, $language, $queue_epoch = null) {
     $post = get_post($post_id);
 
     if ( ! inlineamp_is_translatable_post($post_id) ) {
-        return new WP_Error('invalid_post', '只能翻译已发布的文章。');
+        return new WP_Error('invalid_post', '只能翻译已发布的文章和页面。');
     }
     if ( ! isset($languages[$language]) || $language === $settings['default_language'] ) {
         return new WP_Error('invalid_language', '无效的目标语言。');
@@ -260,7 +267,7 @@ function inlineamp_translate_post($post_id, $language, $queue_epoch = null) {
     $glossary = inlineamp_parse_glossary($language);
     $prompt = array(
         'Return one valid JSON object only, without Markdown fences or commentary.',
-        'Translate the supplied WordPress post and use the source and target languages specified at the end of this prompt.',
+        'Translate the supplied WordPress post or page and use the source and target languages specified at the end of this prompt.',
         'Keep the HTML structure, links, image URLs, shortcodes, CSS classes, code blocks, and placeholders unchanged.',
         'Translate human-readable title, excerpt, content, category names, and tag names.',
         'If excerpt is empty, translate it as an empty string; if categories or tags are empty, return empty arrays.',
@@ -663,7 +670,7 @@ function inlineamp_translation_stats() {
     $default = inlineamp_default_language();
     $languages = inlineamp_available_languages();
     $query = new WP_Query(array(
-        'post_type' => 'post',
+        'post_type' => inlineamp_translatable_post_types(),
         'post_status' => 'publish',
         'posts_per_page' => -1,
         'fields' => 'ids',
@@ -756,7 +763,7 @@ function inlineamp_mark_translation_failed($post_id, $language, $message) {
 
 function inlineamp_get_blocked_translations() {
     $post_ids = get_posts(array(
-        'post_type' => 'post',
+        'post_type' => inlineamp_translatable_post_types(),
         'post_status' => 'publish',
         'posts_per_page' => -1,
         'fields' => 'ids',
@@ -984,7 +991,7 @@ function inlineamp_reset_translations($post_id = 0, $language = '') {
     }
 
     $post_ids = get_posts(array(
-        'post_type' => 'post',
+        'post_type' => inlineamp_translatable_post_types(),
         'post_status' => 'any',
         'posts_per_page' => -1,
         'fields' => 'ids',
@@ -1013,7 +1020,7 @@ function inlineamp_reset_translations($post_id = 0, $language = '') {
 function inlineamp_rebuild_term_translations() {
     $translations_by_language = array();
     $post_ids = get_posts(array(
-        'post_type' => 'post',
+        'post_type' => inlineamp_translatable_post_types(),
         'post_status' => 'any',
         'posts_per_page' => -1,
         'fields' => 'ids',
@@ -1058,14 +1065,14 @@ function inlineamp_rebuild_term_translations() {
 
 function inlineamp_remove_existing_private_translations() {
     $translation_post_ids = get_posts(array(
-        'post_type' => 'post',
+        'post_type' => inlineamp_translatable_post_types(),
         'post_status' => 'private',
         'posts_per_page' => -1,
         'fields' => 'ids',
         'meta_key' => '_inlineamp_translations',
     ));
     $failure_post_ids = get_posts(array(
-        'post_type' => 'post',
+        'post_type' => inlineamp_translatable_post_types(),
         'post_status' => 'private',
         'posts_per_page' => -1,
         'fields' => 'ids',
@@ -1145,13 +1152,13 @@ function inlineamp_cron_translate_one() {
         inlineamp_process_one_translation_task($queue);
         update_option('inlineamp_auto_translation_last_run', array(
             'time' => time(),
-            'message' => '当前手动队列正在运行，本次自动任务跳过新文章。',
+            'message' => '当前手动队列正在运行，本次自动任务跳过新内容。',
         ), false);
         return;
     }
     $languages = array_values(array_diff(inlineamp_enabled_languages(), array(inlineamp_default_language())));
     $post_ids = get_posts(array(
-        'post_type' => 'post',
+        'post_type' => inlineamp_translatable_post_types(),
         'post_status' => 'publish',
         'posts_per_page' => -1,
         'fields' => 'ids',
@@ -1184,10 +1191,10 @@ function inlineamp_cron_translate_one() {
             inlineamp_clear_translation_failure($tasks[0]['post_id'], $tasks[0]['language']);
         }
         $last_result = inlineamp_is_translation_blocked($tasks[0]['post_id'], $tasks[0]['language'])
-            ? '执行失败，文章已标记为无法翻译。'
-            : '已完成一篇文章的一个目标语言。';
+            ? '执行失败，内容已标记为无法翻译。'
+            : '已完成一项内容的一个目标语言。';
     } else {
-        $last_result = '未找到可翻译的公开文章；已翻译、私密及无法翻译项目会被跳过。';
+        $last_result = '未找到可翻译的公开文章或页面；已翻译、私密及无法翻译项目会被跳过。';
     }
     update_option('inlineamp_auto_translation_last_run', array(
         'time' => time(),

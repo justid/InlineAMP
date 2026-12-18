@@ -286,7 +286,7 @@
         activePostId = Number(postId) || 0;
         request('inlineamp_start_translation', postId ? {post_id: postId} : {}).then(function (data) {
             if (activePostId) {
-                data.queue.message = '正在连接 DeepSeek 并翻译该文章…';
+                data.queue.message = '正在连接 DeepSeek 并翻译该内容…';
             }
             render(data);
             processNext();
@@ -305,7 +305,7 @@
     document.querySelectorAll('.inlineamp-reset-post').forEach(function (button) {
         button.addEventListener('click', function () {
             var postId = Number(button.getAttribute('data-post-id'));
-            if (!window.confirm('确定重置这篇文章的全部翻译吗？')) {
+            if (!window.confirm('确定重置这项内容的全部翻译吗？')) {
                 return;
             }
             button.disabled = true;

@@ -370,7 +370,7 @@ add_action('wp_head', 'inlineamp_add_language_alternates', 2);
 
 function inlineamp_publicly_available_languages() {
     $enabled = inlineamp_enabled_languages();
-    if ( ! is_singular('post') ) {
+    if ( ! is_singular(inlineamp_translatable_post_types()) ) {
         return $enabled;
     }
 

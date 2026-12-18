@@ -406,7 +406,7 @@ function inlineamp_ajax_start_translation() {
         $post_ids = array($post_id);
     } else {
         $post_ids = get_posts(array(
-            'post_type' => 'post',
+            'post_type' => inlineamp_translatable_post_types(),
             'post_status' => 'publish',
             'posts_per_page' => -1,
             'fields' => 'ids',
@@ -444,7 +444,7 @@ function inlineamp_ajax_reset_post_translations() {
     inlineamp_check_translation_ajax();
     $post_id = isset($_POST['post_id']) ? absint($_POST['post_id']) : 0;
     if ( ! $post_id || ! inlineamp_is_translatable_post($post_id) ) {
-        wp_send_json_error(array('message' => '只能重置已发布的公开文章。'));
+        wp_send_json_error(array('message' => '只能重置已发布的公开文章或页面。'));
     }
 
     inlineamp_reset_translations($post_id);
@@ -458,7 +458,7 @@ function inlineamp_ajax_reset_post_translations() {
             $queue['tasks'] = array();
             $queue['finished_at'] = time();
             $queue['epoch'] = (int) $queue['epoch'] + 1;
-            $queue['message'] = '文章翻译已重置。';
+            $queue['message'] = '内容翻译已重置。';
             delete_transient('inlineamp_translation_task_lock');
         } else {
             $remaining = array();
@@ -470,7 +470,7 @@ function inlineamp_ajax_reset_post_translations() {
             $removed = count($queue['tasks']) - count($remaining);
             $queue['tasks'] = array_values($remaining);
             $queue['total'] = max($queue['completed'] + $queue['failed'], (int) $queue['total'] - $removed);
-            $queue['message'] = '文章翻译已重置，其他任务继续执行。';
+            $queue['message'] = '内容翻译已重置，其他任务继续执行。';
         }
         inlineamp_translation_queue($queue);
     }
@@ -573,7 +573,7 @@ function inlineamp_translation_admin_page() {
         $errors = array();
     }
     $posts = get_posts(array(
-        'post_type' => 'post',
+        'post_type' => inlineamp_translatable_post_types(),
         'post_status' => 'publish',
         'posts_per_page' => 100,
         'orderby' => 'date',
@@ -594,7 +594,7 @@ function inlineamp_translation_admin_page() {
             <div class="notice notice-success is-dismissible"><p>翻译结果已重置，对应的非默认语言版本将在翻译完成前保持不可见。</p></div>
         <?php endif; ?>
         <?php if ( $private_translations_removed ) : ?>
-            <div class="notice notice-info is-dismissible"><p>已清理 <?php echo esc_html($private_translations_removed); ?> 篇非公开文章的历史翻译。</p></div>
+            <div class="notice notice-info is-dismissible"><p>已清理 <?php echo esc_html($private_translations_removed); ?> 项非公开文章或页面的历史翻译。</p></div>
         <?php endif; ?>
 
         <style>
@@ -709,7 +709,7 @@ function inlineamp_translation_admin_page() {
                 <button type="button" class="button button-primary inlineamp-start-all"><?php echo esc_html('翻译全部未翻译内容'); ?></button>
                 <button type="button" class="button inlineamp-cancel-translation" <?php disabled(! in_array($queue['status'], array('running', 'cancelling'), true)); ?>>中止未完成任务</button>
             </p>
-            <p class="description">手动批量任务由后台异步队列推进；关闭页面不会删除已完成结果。启用自动翻译后，WP-Cron 会按设置的分钟数自动翻译一篇未翻译内容。</p>
+            <p class="description">手动批量任务由后台异步队列推进；关闭页面不会删除已完成结果。启用自动翻译后，WP-Cron 会按设置的分钟数自动翻译一项未翻译内容。</p>
         </section>
 
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" class="inlineamp-card">
@@ -773,7 +773,7 @@ function inlineamp_translation_admin_page() {
             </table>
 
             <h3>翻译术语表</h3>
-            <p class="description">每行一个术语，格式为“原文 = 固定译文”，以 # 开头的行为注释。翻译文章时识别出的人名、地名、产品名和固有称呼会在原词不存在时自动追加。</p>
+            <p class="description">每行一个术语，格式为“原文 = 固定译文”，以 # 开头的行为注释。翻译内容时识别出的人名、地名、产品名和固有称呼会在原词不存在时自动追加。</p>
             <?php foreach ( $available as $language => $definition ) : ?>
                 <p data-inlineamp-language-fields="<?php echo esc_attr($language); ?>" <?php echo ($language === $settings['default_language'] || ! in_array($language, $settings['enabled_languages'], true)) ? 'hidden' : ''; ?>>
                     <label for="inlineamp-glossary-<?php echo esc_attr($language); ?>"><strong><?php echo esc_html($definition['label']); ?></strong></label><br />
@@ -799,7 +799,7 @@ function inlineamp_translation_admin_page() {
 
         <section class="inlineamp-card">
             <h2>无法翻译</h2>
-            <p class="description">以下文章的首次请求与 1 次重试均失败，已不再自动或批量重试。确认问题已解决后可在这里手动再次触发。</p>
+            <p class="description">以下内容的首次请求与 1 次重试均失败，已不再自动或批量重试。确认问题已解决后可在这里手动再次触发。</p>
             <?php if ( empty($blocked_translations) ) : ?>
                 <p>暂无无法翻译的内容。</p>
             <?php else : ?>
@@ -834,13 +834,14 @@ function inlineamp_translation_admin_page() {
         </section>
 
         <section class="inlineamp-card">
-            <h2>文章翻译状态</h2>
-            <p class="description">这里显示最近 100 篇已发布的公开文章，不包含私密文章。已翻译内容只会在来源文章内容、标题、摘要、分类或标签未发生变化时使用。</p>
+            <h2>文章与页面翻译状态</h2>
+            <p class="description">这里显示最近 100 项已发布的公开文章和页面，不包含私密内容。已翻译内容只会在来源内容、标题、摘要、分类或标签未发生变化时使用。</p>
             <div class="inlineamp-table-wrap">
                 <table class="widefat striped">
                     <thead>
                         <tr>
-                            <th>文章</th>
+                            <th>内容</th>
+                            <th>类型</th>
                             <?php foreach ( inlineamp_enabled_languages() as $language ) : ?>
                                 <?php if ( $language !== $settings['default_language'] ) : ?>
                                     <th><?php echo esc_html($available[$language]['label']); ?></th>
@@ -853,6 +854,7 @@ function inlineamp_translation_admin_page() {
                         <?php foreach ( $posts as $post ) : ?>
                             <tr data-translation-row="<?php echo esc_attr($post->ID); ?>">
                                 <td><a href="<?php echo esc_url(get_edit_post_link($post->ID)); ?>"><?php echo esc_html(get_the_title($post)); ?></a></td>
+                                <td><?php echo 'page' === $post->post_type ? '页面' : '文章'; ?></td>
                                 <?php foreach ( inlineamp_enabled_languages() as $language ) : ?>
                                     <?php if ( $language === $settings['default_language'] ) continue; ?>
                                     <?php $status = inlineamp_post_translation_status($post->ID, $language); ?>
@@ -929,14 +931,16 @@ function inlineamp_translation_meta_box() {
     if ( ! current_user_can('manage_options') ) {
         return;
     }
-    add_meta_box(
-        'inlineamp-translation',
-        '翻译',
-        'inlineamp_translation_meta_box_html',
-        'post',
-        'side',
-        'default'
-    );
+    foreach ( inlineamp_translatable_post_types() as $post_type ) {
+        add_meta_box(
+            'inlineamp-translation',
+            '翻译',
+            'inlineamp_translation_meta_box_html',
+            $post_type,
+            'side',
+            'default'
+        );
+    }
 }
 add_action('add_meta_boxes', 'inlineamp_translation_meta_box');
 
@@ -964,7 +968,7 @@ function inlineamp_translation_meta_box_html($post) {
     if ( 'publish' === $post->post_status ) {
         ?>
         <div data-translation-panel="<?php echo esc_attr($post->ID); ?>">
-            <button type="button" class="button inlineamp-translate-post" data-post-id="<?php echo esc_attr($post->ID); ?>">翻译此文章</button>
+            <button type="button" class="button inlineamp-translate-post" data-post-id="<?php echo esc_attr($post->ID); ?>">翻译此内容</button>
             <div class="inlineamp-row-progress" hidden style="margin-top:8px">
                 <div class="inlineamp-row-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:8px;background:#dcdcde;border-radius:4px;overflow:hidden">
                     <div class="inlineamp-row-progress-bar" style="height:100%;width:0;background:#2271b1"></div>
@@ -979,6 +983,6 @@ function inlineamp_translation_meta_box_html($post) {
             esc_url(admin_url('admin.php?page=inlineamp-translations'))
         );
     } else {
-        echo '<p>发布文章后可发起翻译。</p>';
+        echo '<p>发布内容后可发起翻译。</p>';
     }
 }
