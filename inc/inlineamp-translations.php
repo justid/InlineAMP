@@ -7,7 +7,7 @@ function inlineamp_attach_translation_log_marker($error) {
     return $error;
 }
 
-function inlineamp_translation_source_hash($post, $language = '') {
+function inlineamp_translation_source_hash($post) {
     $categories = array();
     $tags = array();
     foreach ( wp_get_post_categories($post->ID, array('fields' => 'names')) as $name ) {
@@ -24,7 +24,6 @@ function inlineamp_translation_source_hash($post, $language = '') {
         'categories' => $categories,
         'tags' => $tags,
         'default_language' => inlineamp_default_language(),
-        'glossary' => '' !== $language ? inlineamp_parse_glossary($language) : array(),
     )));
 }
 
@@ -49,12 +48,87 @@ function inlineamp_get_post_translation($post_id, $language = null) {
     if ( ! $post || empty($translations[$language]) || empty($translations[$language]['source_hash']) ) {
         return false;
     }
-    if ( ! hash_equals(inlineamp_translation_source_hash($post, $language), $translations[$language]['source_hash']) ) {
+    if ( ! hash_equals(inlineamp_translation_source_hash($post), $translations[$language]['source_hash']) ) {
         return false;
     }
 
     return $translations[$language];
 }
+
+function inlineamp_visible_translated_post_ids($language = null) {
+    static $cache = array();
+
+    $language = $language ?: inlineamp_current_language();
+    if ( $language === inlineamp_default_language() ) {
+        return array();
+    }
+    if ( isset($cache[$language]) ) {
+        return $cache[$language];
+    }
+
+    $post_ids = get_posts(array(
+        'post_type' => 'post',
+        'post_status' => 'publish',
+        'posts_per_page' => -1,
+        'fields' => 'ids',
+        'suppress_filters' => true,
+        'inlineamp_skip_translation_visibility' => true,
+    ));
+    $visible = array();
+    foreach ( $post_ids as $post_id ) {
+        if ( 'translated' === inlineamp_post_translation_status($post_id, $language) ) {
+            $visible[] = (int) $post_id;
+        }
+    }
+    $cache[$language] = $visible;
+    return $visible;
+}
+
+function inlineamp_filter_untranslated_posts($query) {
+    if ( is_admin() || $query->get('inlineamp_skip_translation_visibility') || inlineamp_current_language() === inlineamp_default_language() ) {
+        return;
+    }
+    $post_types = $query->get('post_type');
+    $post_types = '' === $post_types ? array('post') : (array) $post_types;
+    if ( 1 !== count($post_types) || 'post' !== reset($post_types) ) {
+        return;
+    }
+
+    $visible = inlineamp_visible_translated_post_ids();
+    $existing = array_values(array_filter(array_map('absint', (array) $query->get('post__in'))));
+    $filtered = empty($existing) ? $visible : array_values(array_intersect($existing, $visible));
+    $query->set('post__in', empty($filtered) ? array(0) : $filtered);
+}
+add_action('pre_get_posts', 'inlineamp_filter_untranslated_posts', 30);
+
+function inlineamp_filter_adjacent_post_where($where) {
+    if ( is_admin() || inlineamp_current_language() === inlineamp_default_language() ) {
+        return $where;
+    }
+    $visible = inlineamp_visible_translated_post_ids();
+    if ( empty($visible) ) {
+        return $where . ' AND 1=0';
+    }
+    return $where . " AND p.ID IN (" . implode(',', array_map('absint', $visible)) . ')';
+}
+add_filter('get_previous_post_where', 'inlineamp_filter_adjacent_post_where', 30);
+add_filter('get_next_post_where', 'inlineamp_filter_adjacent_post_where', 30);
+
+function inlineamp_enforce_single_translation_visibility() {
+    if ( is_admin() || inlineamp_current_language() === inlineamp_default_language() || ! is_singular('post') ) {
+        return;
+    }
+    $post_id = get_queried_object_id();
+    if ( inlineamp_get_post_translation($post_id) ) {
+        return;
+    }
+
+    global $wp_query;
+    $wp_query->set_404();
+    status_header(404);
+    nocache_headers();
+}
+add_action('template_redirect', 'inlineamp_enforce_single_translation_visibility', 20);
 
 function inlineamp_filter_translated_title($title, $post_id) {
     if ( is_admin() || inlineamp_current_language() === inlineamp_default_language() ) {
@@ -102,6 +176,62 @@ function inlineamp_parse_glossary($language) {
     return $glossary;
 }
 
+function inlineamp_normalize_discovered_glossary($terms) {
+    $normalized = array();
+    if ( ! is_array($terms) ) {
+        return false;
+    }
+
+    if ( isset($terms['source']) || isset($terms['target']) ) {
+        $terms = array($terms);
+    }
+    foreach ( $terms as $key => $term ) {
+        if ( is_array($term) ) {
+            if ( ! isset($term['source']) || ! isset($term['target']) || ! is_scalar($term['source']) || ! is_scalar($term['target']) ) {
+                return false;
+            }
+            $source = trim(sanitize_text_field((string) $term['source']));
+            $target = trim(sanitize_text_field((string) $term['target']));
+        } elseif ( is_scalar($term) ) {
+            $source = trim(sanitize_text_field((string) $key));
+            $target = trim(sanitize_text_field((string) $term));
+        } else {
+            return false;
+        }
+        if ( '' !== $source && '' !== $target ) {
+            $normalized[$source] = $target;
+        }
+    }
+
+    return $normalized;
+}
+
+function inlineamp_merge_discovered_glossary($language, $terms) {
+    if ( empty($terms) ) {
+        return array();
+    }
+    $settings = inlineamp_i18n_settings();
+    $raw = isset($settings['glossaries'][$language]) ? (string) $settings['glossaries'][$language] : '';
+    $existing = inlineamp_parse_glossary($language);
+    $new_lines = array();
+
+    foreach ( $terms as $source => $target ) {
+        if ( ! array_key_exists($source, $existing) ) {
+            $new_lines[] = $source . ' = ' . $target;
+            $existing[$source] = $target;
+        }
+    }
+    if ( empty($new_lines) ) {
+        return array();
+    }
+
+    $settings['glossaries'][$language] = trim($raw . "\n" . implode("\n", $new_lines));
+    if ( ! update_option('inlineamp_i18n_settings', $settings) ) {
+        return new WP_Error('glossary_save_failed', '自动提取的术语未能保存到术语表。');
+    }
+    return $new_lines;
+}
+
 function inlineamp_translate_post($post_id, $language, $queue_epoch = null) {
     $settings = inlineamp_i18n_settings();
     $languages = inlineamp_available_languages();
@@ -134,8 +264,10 @@ function inlineamp_translate_post($post_id, $language, $queue_epoch = null) {
         'Keep the HTML structure, links, image URLs, shortcodes, CSS classes, code blocks, and placeholders unchanged.',
         'Translate human-readable title, excerpt, content, category names, and tag names.',
         'If excerpt is empty, translate it as an empty string; if categories or tags are empty, return empty arrays.',
-        'Required keys: title, excerpt, content, categories, tags.',
+        'Required keys: title, excerpt, content, categories, tags, terminology.',
         'The categories and tags values must be arrays in the same order as the source.',
+        'The terminology value must be an array of objects with scalar source and target fields. Include only people, places, product names, brands, organizations, works, and proper or fixed expressions that need consistent translation.',
+        'Do not include ordinary category or tag names in terminology unless they are proper names. Return an empty terminology array when the source contains none.',
         'If a phrase is code, URL, product name, or already in the target language, preserve it.',
         'Source JSON: ' . wp_json_encode(array(
             'title' => $post->post_title,
@@ -291,6 +423,31 @@ function inlineamp_translate_post($post_id, $language, $queue_epoch = null) {
         }
     }
 
+    $discovered_terms = inlineamp_normalize_discovered_glossary($translated['terminology']);
+    if ( false === $discovered_terms ) {
+        inlineamp_log_translation_error($post_id, $language, array(
+            'code' => 'invalid_terminology',
+            'message' => 'DeepSeek 返回的术语表格式无效。',
+            'model' => $settings['model'],
+            'http_status' => $status,
+            'response_headers' => wp_remote_retrieve_headers($response)->getAll(),
+            'response_body' => $body,
+        ));
+        return inlineamp_attach_translation_log_marker(new WP_Error('invalid_terminology', 'DeepSeek 返回的术语表格式无效。'));
+    }
+    $glossary_result = inlineamp_merge_discovered_glossary($language, $discovered_terms);
+    if ( is_wp_error($glossary_result) ) {
+        inlineamp_log_translation_error($post_id, $language, array(
+            'code' => $glossary_result->get_error_code(),
+            'message' => $glossary_result->get_error_message(),
+            'model' => $settings['model'],
+            'http_status' => $status,
+            'response_headers' => wp_remote_retrieve_headers($response)->getAll(),
+            'response_body' => $body,
+        ));
+        return inlineamp_attach_translation_log_marker($glossary_result);
+    }
+
     $translated_categories = inlineamp_sanitize_translation_strings($translated['categories']);
     $translated_tags = inlineamp_sanitize_translation_strings($translated['tags']);
     $saved = array(
@@ -300,7 +457,7 @@ function inlineamp_translate_post($post_id, $language, $queue_epoch = null) {
         'categories' => $translated_categories,
         'tags' => $translated_tags,
         'translated_at' => time(),
-        'source_hash' => inlineamp_translation_source_hash($post, $language),
+        'source_hash' => inlineamp_translation_source_hash($post),
     );
     $translations = inlineamp_get_post_translations($post_id);
     $translations[$language] = $saved;
@@ -423,7 +580,7 @@ function inlineamp_decode_translation_content($message) {
                 $translated = $translated[$wrapper];
             }
         }
-        $required = array('title', 'excerpt', 'content', 'categories', 'tags');
+        $required = array('title', 'excerpt', 'content', 'categories', 'tags', 'terminology');
         $valid = true;
         foreach ( $required as $key ) {
             if ( ! array_key_exists($key, $translated) ) {
@@ -471,7 +628,10 @@ function inlineamp_translate_term_name($name) {
     }
     $translations = get_option('inlineamp_term_translations', array());
     $language = inlineamp_current_language();
-    return isset($translations[$language][$name]) ? $translations[$language][$name] : $name;
+    if ( isset($translations[$language][$name]) ) {
+        return $translations[$language][$name];
+    }
+    return inlineamp_translate_frontend_string($name);
 }
 
 function inlineamp_filter_term_name($name) {
@@ -479,6 +639,7 @@ function inlineamp_filter_term_name($name) {
 }
 add_filter('single_cat_title', 'inlineamp_filter_term_name', 20);
 add_filter('single_tag_title', 'inlineamp_filter_term_name', 20);
+add_filter('list_cats', 'inlineamp_filter_term_name', 20);
 
 function inlineamp_post_translation_status($post_id, $language) {
     $post = get_post($post_id);
@@ -492,7 +653,7 @@ function inlineamp_post_translation_status($post_id, $language) {
     if ( empty($translations[$language]) ) {
         return 'missing';
     }
-    if ( empty($translations[$language]['source_hash']) || inlineamp_translation_source_hash($post, $language) !== $translations[$language]['source_hash'] ) {
+    if ( empty($translations[$language]['source_hash']) || inlineamp_translation_source_hash($post) !== $translations[$language]['source_hash'] ) {
         return 'stale';
     }
     return 'translated';
@@ -867,7 +1028,7 @@ function inlineamp_rebuild_term_translations() {
             if ( $language === inlineamp_default_language() || empty($translation['source_hash']) ) {
                 continue;
             }
-            if ( inlineamp_translation_source_hash($post, $language) !== $translation['source_hash'] ) {
+            if ( inlineamp_translation_source_hash($post) !== $translation['source_hash'] ) {
                 continue;
             }
             if ( ! isset($translations_by_language[$language]) ) {

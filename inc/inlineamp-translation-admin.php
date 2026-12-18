@@ -31,6 +31,12 @@ function inlineamp_translation_admin_assets($hook) {
         array(
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('inlineamp-translate'),
+            'fixedTextLanguages' => array_values(array_filter(
+                inlineamp_enabled_languages(),
+                function($language) {
+                    return $language !== inlineamp_default_language();
+                }
+            )),
         )
     );
 }
@@ -56,11 +62,22 @@ function inlineamp_save_translation_settings() {
         array_unshift($enabled, $default);
     }
 
-    $glossaries = array();
+    $glossaries = isset($old['glossaries']) && is_array($old['glossaries']) ? $old['glossaries'] : array();
     $posted_glossaries = isset($_POST['glossaries']) && is_array($_POST['glossaries']) ? $_POST['glossaries'] : array();
     foreach ( array_keys($available) as $language ) {
         if ( isset($posted_glossaries[$language]) ) {
             $glossaries[$language] = sanitize_textarea_field(wp_unslash($posted_glossaries[$language]));
+        }
+    }
+    $string_translations = isset($old['string_translations']) && is_array($old['string_translations'])
+        ? $old['string_translations']
+        : array();
+    $posted_string_translations = isset($_POST['string_translations']) && is_array($_POST['string_translations'])
+        ? $_POST['string_translations']
+        : array();
+    foreach ( array_keys($available) as $language ) {
+        if ( isset($posted_string_translations[$language]) ) {
+            $string_translations[$language] = sanitize_textarea_field(wp_unslash($posted_string_translations[$language]));
         }
     }
 
@@ -81,6 +98,7 @@ function inlineamp_save_translation_settings() {
         'auto_translate' => ! empty($_POST['auto_translate']),
         'auto_translate_minutes' => $auto_translate_minutes,
         'glossaries' => $glossaries,
+        'string_translations' => $string_translations,
     ));
     inlineamp_schedule_translation_cron(true);
 
@@ -88,6 +106,256 @@ function inlineamp_save_translation_settings() {
     exit;
 }
 add_action('admin_post_inlineamp_save_translation_settings', 'inlineamp_save_translation_settings');
+
+function inlineamp_collect_site_translation_strings() {
+    global $wp_registered_widgets;
+
+    $strings = array(
+        get_option('blogname'),
+        get_option('blogdescription'),
+        get_theme_mod('blog_title', get_option('blogname')),
+        get_theme_mod('main_tagline', ''),
+        get_theme_mod('sub_tagline', ''),
+    );
+
+    foreach ( wp_get_nav_menus() as $menu ) {
+        foreach ( (array) wp_get_nav_menu_items($menu->term_id) as $item ) {
+            if ( $item && ! empty($item->title) ) {
+                $strings[] = $item->title;
+            }
+        }
+    }
+
+    $terms = get_terms(array(
+        'taxonomy' => array('category', 'post_tag'),
+        'hide_empty' => false,
+    ));
+    if ( ! is_wp_error($terms) ) {
+        foreach ( $terms as $term ) {
+            $strings[] = $term->name;
+        }
+    }
+
+    $processed_widgets = array();
+    foreach ( (array) $wp_registered_widgets as $widget ) {
+        if ( empty($widget['callback']) || empty($widget['callback'][0]) || ! is_object($widget['callback'][0]) ) {
+            continue;
+        }
+        $object = $widget['callback'][0];
+        if ( ! ( $object instanceof WP_Widget ) || ! method_exists($object, 'get_settings') ) {
+            continue;
+        }
+        $widget_key = spl_object_hash($object);
+        if ( isset($processed_widgets[$widget_key]) ) {
+            continue;
+        }
+        $processed_widgets[$widget_key] = true;
+        foreach ( (array) $object->get_settings() as $instance ) {
+            if ( is_array($instance) && ! empty($instance['title']) ) {
+                $strings[] = $instance['title'];
+            }
+        }
+    }
+
+    $normalized = array();
+    foreach ( $strings as $string ) {
+        $string = trim(sanitize_text_field((string) $string));
+        if ( '' !== $string ) {
+            $normalized[$string] = true;
+        }
+    }
+    return array_keys($normalized);
+}
+
+function inlineamp_decode_fixed_text_translation($message, $sources) {
+    $candidates = array();
+    if ( isset($message['content']) ) {
+        if ( is_string($message['content']) ) {
+            $candidates[] = $message['content'];
+        } elseif ( is_array($message['content']) ) {
+            foreach ( $message['content'] as $part ) {
+                if ( is_string($part) ) {
+                    $candidates[] = $part;
+                } elseif ( is_array($part) && isset($part['text']) && is_string($part['text']) ) {
+                    $candidates[] = $part['text'];
+                }
+            }
+        }
+    }
+    if ( isset($message['tool_calls']) && is_array($message['tool_calls']) ) {
+        foreach ( $message['tool_calls'] as $tool_call ) {
+            if ( isset($tool_call['function']['arguments']) && is_string($tool_call['function']['arguments']) ) {
+                $candidates[] = $tool_call['function']['arguments'];
+            }
+        }
+    }
+
+    foreach ( $candidates as $candidate ) {
+        $candidate = trim((string) $candidate);
+        $start = strpos($candidate, '{');
+        $end = strrpos($candidate, '}');
+        if ( false === $start || false === $end || $end < $start ) {
+            continue;
+        }
+        $decoded = json_decode(substr($candidate, $start, $end - $start + 1), true);
+        $items = isset($decoded['translations']) ? $decoded['translations'] : $decoded;
+        if ( ! is_array($items) ) {
+            continue;
+        }
+        $translations = array();
+        if ( inlineamp_array_is_list($items) ) {
+            foreach ( $items as $item ) {
+                if ( is_array($item) && isset($item['source'], $item['target'])
+                    && is_scalar($item['source']) && is_scalar($item['target']) ) {
+                    $translations[(string) $item['source']] = trim(sanitize_text_field((string) $item['target']));
+                }
+            }
+        } else {
+            foreach ( $items as $source => $target ) {
+                if ( is_scalar($target) ) {
+                    $translations[(string) $source] = trim(sanitize_text_field((string) $target));
+                }
+            }
+        }
+        $complete = true;
+        foreach ( $sources as $source ) {
+            if ( empty($translations[$source]) ) {
+                $complete = false;
+                break;
+            }
+        }
+        if ( $complete ) {
+            return $translations;
+        }
+    }
+    return false;
+}
+
+function inlineamp_array_is_list($value) {
+    if ( function_exists('array_is_list') ) {
+        return array_is_list($value);
+    }
+    $expected = 0;
+    foreach ( $value as $key => $unused ) {
+        if ( $key !== $expected++ ) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function inlineamp_ajax_translate_site_strings() {
+    inlineamp_check_translation_ajax();
+
+    $settings = inlineamp_i18n_settings();
+    $languages = inlineamp_available_languages();
+    $language = isset($_POST['language']) ? sanitize_key(wp_unslash($_POST['language'])) : '';
+    if ( ! isset($languages[$language]) || ! in_array($language, $settings['enabled_languages'], true)
+        || $language === $settings['default_language'] ) {
+        wp_send_json_error(array('message' => '请先保存目标语言设置，且该语言必须已启用。'));
+    }
+    if ( empty($settings['api_key']) ) {
+        wp_send_json_error(array('message' => '请先配置 DeepSeek API Key。'));
+    }
+
+    $submitted = isset($_POST['translations'])
+        ? sanitize_textarea_field(wp_unslash($_POST['translations']))
+        : '';
+    $existing = array_merge(
+        inlineamp_parse_string_translations($language),
+        inlineamp_parse_string_translations_raw($submitted)
+    );
+    $term_translations = get_option('inlineamp_term_translations', array());
+    $term_translations = is_array($term_translations) && isset($term_translations[$language])
+        ? (array) $term_translations[$language]
+        : array();
+    $known = array_merge(
+        inlineamp_parse_glossary($language),
+        $term_translations,
+        $existing
+    );
+    $sources = array();
+    foreach ( inlineamp_collect_site_translation_strings() as $source ) {
+        if ( isset($known[$source]) && '' !== trim((string) $known[$source]) ) {
+            $existing[$source] = (string) $known[$source];
+        } else {
+            $sources[] = $source;
+        }
+    }
+
+    if ( empty($sources) ) {
+        $settings['string_translations'][$language] = inlineamp_format_string_translations($existing);
+        update_option('inlineamp_i18n_settings', $settings);
+        wp_send_json_success(array(
+            'text' => $settings['string_translations'][$language],
+            'translated' => 0,
+            'message' => '当前没有需要自动翻译的固定文本。',
+        ));
+    }
+
+    $prompt = array(
+        'Return one valid JSON object only, with a translations array.',
+        'Each translations item must contain scalar source and target fields.',
+        'Translate every supplied website UI string exactly once, preserving the same order.',
+        'Preserve product names, brands, URLs, code, and placeholders. Do not translate or reinterpret them if already valid in the target language.',
+        'Source strings JSON: ' . wp_json_encode(array_values($sources), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        'Source language: ' . $languages[$settings['default_language']]['name'] . '.',
+        'Target language: ' . $languages[$language]['name'] . '.',
+        'Fixed terminology JSON (source=>target): ' . wp_json_encode(inlineamp_parse_glossary($language), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    );
+    $response = wp_safe_remote_post(
+        'https://api.deepseek.com/chat/completions',
+        array(
+            'timeout' => 15 * MINUTE_IN_SECONDS,
+            'redirection' => 0,
+            'headers' => array(
+                'Authorization' => 'Bearer ' . $settings['api_key'],
+                'Content-Type' => 'application/json',
+                'Accept' => 'application/json',
+            ),
+            'body' => wp_json_encode(array(
+                'model' => ! empty($settings['model']) ? $settings['model'] : 'deepseek-flash',
+                'messages' => array(
+                    array('role' => 'system', 'content' => 'Translate fixed website text precisely and return valid JSON only.'),
+                    array('role' => 'user', 'content' => implode("\n\n", $prompt)),
+                ),
+                'temperature' => 0.1,
+                'max_tokens' => 16000,
+                'response_format' => array('type' => 'json_object'),
+                'stream' => false,
+            )),
+        )
+    );
+    if ( is_wp_error($response) ) {
+        wp_send_json_error(array('message' => $response->get_error_message()));
+    }
+    $status = (int) wp_remote_retrieve_response_code($response);
+    $body = wp_remote_retrieve_body($response);
+    $decoded = json_decode($body, true);
+    if ( $status < 200 || $status >= 300 || ! is_array($decoded)
+        || empty($decoded['choices'][0]['message']) ) {
+        $message = isset($decoded['error']['message']) ? $decoded['error']['message'] : 'DeepSeek 固定文本翻译请求失败。';
+        wp_send_json_error(array('message' => sanitize_text_field($message)));
+    }
+    $translated = inlineamp_decode_fixed_text_translation($decoded['choices'][0]['message'], $sources);
+    if ( false === $translated ) {
+        wp_send_json_error(array('message' => 'DeepSeek 未返回与固定文本数量一致的有效翻译。'));
+    }
+    foreach ( $sources as $source ) {
+        $existing[$source] = $translated[$source];
+    }
+    $settings['string_translations'][$language] = inlineamp_format_string_translations($existing);
+    if ( false === update_option('inlineamp_i18n_settings', $settings) ) {
+        wp_send_json_error(array('message' => '固定文本翻译未能写入 WordPress 设置。'));
+    }
+
+    wp_send_json_success(array(
+        'text' => $settings['string_translations'][$language],
+        'translated' => count($sources),
+        'message' => sprintf('已自动翻译 %d 条固定文本。', count($sources)),
+    ));
+}
+add_action('wp_ajax_inlineamp_translate_site_strings', 'inlineamp_ajax_translate_site_strings');
 
 function inlineamp_reset_translation_results() {
     check_admin_referer('inlineamp_reset_translations');
@@ -323,7 +591,7 @@ function inlineamp_translation_admin_page() {
             <div class="notice notice-success is-dismissible"><p>语言与翻译设置已保存。</p></div>
         <?php endif; ?>
         <?php if ( isset($_GET['reset']) ) : ?>
-            <div class="notice notice-success is-dismissible"><p>翻译结果已重置，前台将回退显示默认语言内容。</p></div>
+            <div class="notice notice-success is-dismissible"><p>翻译结果已重置，对应的非默认语言版本将在翻译完成前保持不可见。</p></div>
         <?php endif; ?>
         <?php if ( $private_translations_removed ) : ?>
             <div class="notice notice-info is-dismissible"><p>已清理 <?php echo esc_html($private_translations_removed); ?> 篇非公开文章的历史翻译。</p></div>
@@ -505,12 +773,25 @@ function inlineamp_translation_admin_page() {
             </table>
 
             <h3>翻译术语表</h3>
-            <p class="description">每行一个术语，格式为“原文 = 固定译文”，以 # 开头的行为注释。术语会加入每次翻译请求的 prompt。</p>
+            <p class="description">每行一个术语，格式为“原文 = 固定译文”，以 # 开头的行为注释。翻译文章时识别出的人名、地名、产品名和固有称呼会在原词不存在时自动追加。</p>
             <?php foreach ( $available as $language => $definition ) : ?>
-                <?php if ( $language === $settings['default_language'] ) continue; ?>
-                <p>
+                <p data-inlineamp-language-fields="<?php echo esc_attr($language); ?>" <?php echo ($language === $settings['default_language'] || ! in_array($language, $settings['enabled_languages'], true)) ? 'hidden' : ''; ?>>
                     <label for="inlineamp-glossary-<?php echo esc_attr($language); ?>"><strong><?php echo esc_html($definition['label']); ?></strong></label><br />
                     <textarea class="code" id="inlineamp-glossary-<?php echo esc_attr($language); ?>" name="glossaries[<?php echo esc_attr($language); ?>]" placeholder="InlineAMP = InlineAMP&#10;内容管理系统 = CMS"><?php echo esc_textarea(isset($settings['glossaries'][$language]) ? $settings['glossaries'][$language] : ''); ?></textarea>
+                </p>
+            <?php endforeach; ?>
+
+            <h3>站点固定文本翻译</h3>
+            <p class="description">用于菜单、站点名称、标语、小组件标题等不属于文章正文的固定文本。格式仍为“原文 = 译文”。分类和标签名称已有的文章翻译会自动保存，也可在此手动补充。</p>
+            <p>
+                <button type="button" class="button button-secondary inlineamp-auto-translate-fixed">使用 DeepSeek 自动翻译固定文本</button>
+                <span class="inlineamp-fixed-translation-notice" aria-live="polite"></span>
+            </p>
+            <p class="description">启用或停用目标语言后请先保存设置。自动翻译只补齐缺失项，不覆盖当前输入框中已有译文。</p>
+            <?php foreach ( $available as $language => $definition ) : ?>
+                <p data-inlineamp-language-fields="<?php echo esc_attr($language); ?>" <?php echo ($language === $settings['default_language'] || ! in_array($language, $settings['enabled_languages'], true)) ? 'hidden' : ''; ?>>
+                    <label for="inlineamp-string-translations-<?php echo esc_attr($language); ?>"><strong><?php echo esc_html($definition['label']); ?></strong></label><br />
+                    <textarea class="code" id="inlineamp-string-translations-<?php echo esc_attr($language); ?>" name="string_translations[<?php echo esc_attr($language); ?>]" placeholder="My Blog = 我的博客&#10;Home = 首页&#10;Recent Posts = 最新文章"><?php echo esc_textarea(isset($settings['string_translations'][$language]) ? $settings['string_translations'][$language] : ''); ?></textarea>
                 </p>
             <?php endforeach; ?>
             <?php submit_button('保存语言与翻译设置'); ?>

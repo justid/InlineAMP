@@ -69,6 +69,7 @@ function inlineamp_i18n_settings() {
         'auto_translate' => true,
         'auto_translate_minutes' => 720,
         'glossaries' => array(),
+        'string_translations' => array(),
     );
     $settings = get_option('inlineamp_i18n_settings', array());
 
@@ -180,6 +181,70 @@ function inlineamp_current_language() {
     }
     return inlineamp_default_language();
 }
+
+function inlineamp_parse_string_translations($language) {
+    $settings = inlineamp_i18n_settings();
+    $raw = isset($settings['string_translations'][$language])
+        ? $settings['string_translations'][$language]
+        : '';
+    return inlineamp_parse_string_translations_raw($raw);
+}
+
+function inlineamp_parse_string_translations_raw($raw) {
+    $translations = array();
+
+    foreach ( preg_split('/\r\n|\r|\n/', (string) $raw) as $line ) {
+        $line = trim($line);
+        if ( '' === $line || 0 === strpos($line, '#') || false === strpos($line, '=') ) {
+            continue;
+        }
+        $parts = explode('=', $line, 2);
+        $source = trim($parts[0]);
+        $target = isset($parts[1]) ? trim($parts[1]) : '';
+        if ( '' !== $source && '' !== $target ) {
+            $translations[$source] = $target;
+        }
+    }
+
+    return $translations;
+}
+
+function inlineamp_format_string_translations($translations) {
+    $lines = array();
+    foreach ( (array) $translations as $source => $target ) {
+        $source = trim(sanitize_text_field((string) $source));
+        $target = trim(sanitize_text_field((string) $target));
+        if ( '' !== $source && '' !== $target ) {
+            $lines[] = $source . ' = ' . $target;
+        }
+    }
+    return implode("\n", $lines);
+}
+
+function inlineamp_translate_frontend_string($text) {
+    if ( is_admin() || inlineamp_current_language() === inlineamp_default_language() ) {
+        return $text;
+    }
+    $translations = inlineamp_parse_string_translations(inlineamp_current_language());
+    return isset($translations[(string) $text]) ? $translations[(string) $text] : $text;
+}
+
+function inlineamp_filter_bloginfo($value, $show) {
+    return in_array($show, array('name', 'description'), true)
+        ? inlineamp_translate_frontend_string($value)
+        : $value;
+}
+add_filter('bloginfo', 'inlineamp_filter_bloginfo', 20, 2);
+
+function inlineamp_filter_widget_title($title) {
+    return inlineamp_translate_frontend_string($title);
+}
+add_filter('widget_title', 'inlineamp_filter_widget_title', 20);
+
+function inlineamp_filter_menu_item_title($title) {
+    return inlineamp_translate_frontend_string($title);
+}
+add_filter('nav_menu_item_title', 'inlineamp_filter_menu_item_title', 20);
 
 function inlineamp_language_locale($locale) {
     if ( is_admin() && ! wp_doing_ajax() ) {
@@ -293,7 +358,7 @@ function inlineamp_add_language_alternates() {
         return;
     }
     $languages = inlineamp_available_languages();
-    foreach ( inlineamp_enabled_languages() as $language ) {
+    foreach ( inlineamp_publicly_available_languages() as $language ) {
         printf(
             '<link rel="alternate" hreflang="%s" href="%s" />' . "\n",
             esc_attr($languages[$language]['iso']),
@@ -302,6 +367,19 @@ function inlineamp_add_language_alternates() {
     }
 }
 add_action('wp_head', 'inlineamp_add_language_alternates', 2);
+
+function inlineamp_publicly_available_languages() {
+    $enabled = inlineamp_enabled_languages();
+    if ( ! is_singular('post') ) {
+        return $enabled;
+    }
+
+    $post_id = get_queried_object_id();
+    return array_values(array_filter($enabled, function($language) use ($post_id) {
+        return $language === inlineamp_default_language()
+            || (bool) inlineamp_get_post_translation($post_id, $language);
+    }));
+}
 
 function inlineamp_language_body_class($classes) {
     $classes[] = 'language-' . sanitize_html_class(inlineamp_current_language());
@@ -471,7 +549,7 @@ function inlineamp_frontend_text($key) {
 }
 
 function inlineamp_render_language_switcher() {
-    $enabled = inlineamp_enabled_languages();
+    $enabled = inlineamp_publicly_available_languages();
     if ( count($enabled) < 2 ) {
         return;
     }

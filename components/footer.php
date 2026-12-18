@@ -16,7 +16,7 @@
             <div class="footer-copyright">
                 <p>
                     Copyright &copy;<?php echo esc_html(date_i18n('Y')); ?>
-                    <a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo esc_html(get_theme_mod('blog_title')); ?></a>.
+                    <a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo esc_html(inlineamp_translate_frontend_string(get_theme_mod('blog_title'))); ?></a>.
                     <?php echo esc_html(inlineamp_frontend_text('all_rights_reserved')); ?>
                 </p>
                 <p>

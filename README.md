@@ -17,13 +17,11 @@ InlineAMP is a responsive WordPress blog theme with a traditional two-column lay
 
 ## Code highlighting
 
-Article code is highlighted with [speed-highlight](https://github.com/speed-highlight/core). Explicit language classes such as `language-cpp`, `language-html`, `language-js`, `language-go`, `language-python`, `language-sql`, and `language-json` are supported; unmarked code is detected when possible. C++ uses speed-highlight's C grammar with support for C++ language aliases.
+Article code is highlighted with [speed-highlight](https://github.com/speed-highlight/core). Unmarked code is detected when possible. C++ uses speed-highlight's C grammar with support for C++ language aliases.
 
 ## Multilingual translation
 
 The theme supports Chinese, English, German, Spanish, French, and Japanese with language-prefixed public URLs. Configure the default and enabled languages, DeepSeek API key/model, terminology, and automatic translation in **InlineAMP Translation** in the WordPress admin.
-
-Translations are generated on demand or one post per user-configured WordPress Cron interval in minutes. Untranslated or stale translations fall back to the original post. The admin panel provides translation totals, per-post controls, batch progress, cancellation, error history, and reset actions. Translation requests and workers have a 15-minute execution limit.
 
 The theme calls DeepSeek's OpenAI-compatible `chat/completions` endpoint. Keep the API key private and ensure WordPress Cron can run normally for unattended translation.
 

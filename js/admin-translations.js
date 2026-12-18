@@ -42,6 +42,69 @@
         });
     }
 
+    function syncLanguageFields() {
+        var defaultLanguage = document.getElementById('inlineamp-default-language');
+        var enabled = {};
+        document.querySelectorAll('input[name="enabled_languages[]"]:checked').forEach(function (input) {
+            enabled[input.value] = true;
+        });
+        document.querySelectorAll('[data-inlineamp-language-fields]').forEach(function (field) {
+            var language = field.getAttribute('data-inlineamp-language-fields');
+            field.hidden = !enabled[language] || (defaultLanguage && language === defaultLanguage.value);
+        });
+    }
+
+    document.querySelectorAll('input[name="enabled_languages[]"], #inlineamp-default-language').forEach(function (input) {
+        input.addEventListener('change', syncLanguageFields);
+    });
+    syncLanguageFields();
+
+    document.querySelectorAll('.inlineamp-auto-translate-fixed').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var languages = inlineampTranslations.fixedTextLanguages || [];
+            var notice = document.querySelector('.inlineamp-fixed-translation-notice');
+            if (!languages.length) {
+                if (notice) {
+                    notice.textContent = '请先启用至少一种目标语言并保存设置。';
+                }
+                return;
+            }
+            button.disabled = true;
+            if (notice) {
+                notice.textContent = '正在自动翻译站点固定文本…';
+            }
+            var sequence = Promise.resolve();
+            var translated = 0;
+            languages.forEach(function (language) {
+                sequence = sequence.then(function () {
+                    var textarea = document.getElementById('inlineamp-string-translations-' + language);
+                    return request('inlineamp_translate_site_strings', {
+                        language: language,
+                        translations: textarea ? textarea.value : ''
+                    }).then(function (data) {
+                        if (textarea) {
+                            textarea.value = data.text;
+                        }
+                        translated += Number(data.translated) || 0;
+                    });
+                });
+            });
+            sequence.then(function () {
+                button.disabled = false;
+                if (notice) {
+                    notice.textContent = translated
+                        ? '已自动翻译 ' + translated + ' 条固定文本，并写入对应语言输入框。'
+                        : '当前没有需要自动翻译的固定文本。';
+                }
+            }).catch(function (error) {
+                button.disabled = false;
+                if (notice) {
+                    notice.textContent = error.message;
+                }
+            });
+        });
+    });
+
     function render(data) {
         var queue = data.queue;
         var statusText = document.getElementById('inlineamp-progress-text');
