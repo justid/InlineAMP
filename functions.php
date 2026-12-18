@@ -485,12 +485,12 @@ function inlineamp_local_avatar_url($url) {
         return $url;
     }
 
-    if ( empty($url_parts['path']) || ! preg_match('#^/avatar/([a-f0-9]{32}|[a-f0-9]{64})/?$#i', $url_parts['path'], $matches) ) {
+    if ( empty($url_parts['path']) || ! preg_match('#^/avatar(?:/([a-f0-9]{32}|[a-f0-9]{64}))?/?$#i', $url_parts['path'], $matches) ) {
         return $url;
     }
 
     $avatar_args = array(
-        'inlineamp_avatar' => strtolower($matches[1]),
+        'inlineamp_avatar' => empty($matches[1]) ? 'anonymous' : strtolower($matches[1]),
     );
     parse_str(isset($url_parts['query']) ? $url_parts['query'] : '', $original_args);
 
@@ -518,8 +518,9 @@ function inlineamp_serve_avatar() {
         exit;
     }
 
-    $hash = strtolower(sanitize_key($hash));
-    if ( ! preg_match('/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/', $hash) ) {
+    $avatar_id = strtolower(sanitize_key($hash));
+    $is_anonymous = 'anonymous' === $avatar_id;
+    if ( ! $is_anonymous && ! preg_match('/^(?:[a-f0-9]{32}|[a-f0-9]{64})$/', $avatar_id) ) {
         status_header(400);
         header('Content-Type: text/plain; charset=UTF-8');
         echo 'Invalid avatar hash.';
@@ -558,7 +559,7 @@ function inlineamp_serve_avatar() {
 
     $upstream_url = add_query_arg(
         $upstream_args,
-        'https://secure.gravatar.com/avatar/' . $hash
+        'https://secure.gravatar.com/avatar/' . ( $is_anonymous ? '' : $avatar_id )
     );
     $response = wp_safe_remote_get(
         $upstream_url,
