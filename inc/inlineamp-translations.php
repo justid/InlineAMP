@@ -629,6 +629,64 @@ function inlineamp_merge_term_translations($language, $source_names, $translated
     update_option('inlineamp_term_translations', $translations);
 }
 
+function inlineamp_save_manual_post_translation($post_id, $language, $data) {
+    $settings = inlineamp_i18n_settings();
+    $languages = inlineamp_available_languages();
+    if ( ! inlineamp_is_translatable_post($post_id) ) {
+        return new WP_Error('invalid_post', '只能为已发布的公开文章或页面填写翻译。');
+    }
+    if ( ! isset($languages[$language]) || $language === $settings['default_language']
+        || ! in_array($language, $settings['enabled_languages'], true) ) {
+        return new WP_Error('invalid_language', '无效或未启用的目标语言。');
+    }
+    if ( ! isset($data['title'], $data['excerpt'], $data['content'], $data['categories'], $data['tags'])
+        || ! is_scalar($data['title']) || ! is_scalar($data['excerpt']) || ! is_scalar($data['content'])
+        || ! is_array($data['categories']) || ! is_array($data['tags']) ) {
+        return new WP_Error('invalid_translation', '翻译内容不完整。');
+    }
+
+    $post = get_post($post_id);
+    $categories = wp_get_post_categories($post_id, array('fields' => 'names'));
+    $tags = wp_get_post_tags($post_id, array('fields' => 'names'));
+    if ( count($data['categories']) !== count($categories) || count($data['tags']) !== count($tags) ) {
+        return new WP_Error('invalid_taxonomy_translation', '分类或标签翻译数量与原文不一致。');
+    }
+
+    $title = sanitize_text_field((string) $data['title']);
+    $content = wp_kses_post((string) $data['content']);
+    if ( '' === $title || '' === trim($content) ) {
+        return new WP_Error('empty_translation', '译文标题和正文不能为空。');
+    }
+    $translated_categories = inlineamp_sanitize_translation_strings($data['categories']);
+    $translated_tags = inlineamp_sanitize_translation_strings($data['tags']);
+    if ( count($translated_categories) !== count($categories) || count($translated_tags) !== count($tags) ) {
+        return new WP_Error('invalid_taxonomy_translation', '分类或标签翻译包含无效内容。');
+    }
+    foreach ( array_merge($translated_categories, $translated_tags) as $translated_term ) {
+        if ( '' === $translated_term ) {
+            return new WP_Error('empty_taxonomy_translation', '请为每个分类和标签填写译文。');
+        }
+    }
+
+    $saved = array(
+        'title' => $title,
+        'excerpt' => sanitize_textarea_field((string) $data['excerpt']),
+        'content' => $content,
+        'categories' => $translated_categories,
+        'tags' => $translated_tags,
+        'translated_at' => time(),
+        'source_hash' => inlineamp_translation_source_hash($post),
+    );
+    $translations = inlineamp_get_post_translations($post_id);
+    $translations[$language] = $saved;
+    update_post_meta($post_id, '_inlineamp_translations', $translations);
+    inlineamp_clear_translation_failure($post_id, $language);
+    inlineamp_merge_term_translations($language, $categories, $saved['categories']);
+    inlineamp_merge_term_translations($language, $tags, $saved['tags']);
+
+    return $saved;
+}
+
 function inlineamp_translate_term_name($name) {
     if ( is_admin() || inlineamp_current_language() === inlineamp_default_language() ) {
         return $name;

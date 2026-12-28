@@ -33,6 +33,10 @@ The theme calls DeepSeek's OpenAI-compatible `chat/completions` endpoint. Keep t
 
 ## Changelog
 
+> v2.1.2
+
+* add manual translation for ai translated failed posts
+
 > v2.1.0
 
 * add six-language prefixed URLs and footer language switching

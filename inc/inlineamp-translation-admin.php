@@ -499,6 +499,72 @@ function inlineamp_ajax_retry_blocked_translation() {
 }
 add_action('wp_ajax_inlineamp_retry_blocked_translation', 'inlineamp_ajax_retry_blocked_translation');
 
+function inlineamp_ajax_get_manual_translation() {
+    inlineamp_check_translation_ajax();
+    $post_id = isset($_POST['post_id']) ? absint($_POST['post_id']) : 0;
+    $language = isset($_POST['language']) ? sanitize_key(wp_unslash($_POST['language'])) : '';
+    $post = get_post($post_id);
+    $settings = inlineamp_i18n_settings();
+    $available_languages = inlineamp_available_languages();
+    if ( ! $post || ! inlineamp_is_translatable_post($post_id)
+        || ! isset($available_languages[$language])
+        || $language === $settings['default_language']
+        || ! inlineamp_is_translation_blocked($post_id, $language) ) {
+        wp_send_json_error(array('message' => '无法读取该项的手动翻译内容。'));
+    }
+
+    $translations = inlineamp_get_post_translations($post_id);
+    $translation = isset($translations[$language]) && is_array($translations[$language])
+        ? $translations[$language]
+        : array();
+    $excerpt = has_excerpt($post)
+        ? $post->post_excerpt
+        : wp_trim_words(wp_strip_all_tags(strip_shortcodes($post->post_content)), 150);
+    wp_send_json_success(array(
+        'source' => array(
+            'title' => $post->post_title,
+            'excerpt' => $excerpt,
+            'content' => $post->post_content,
+            'categories' => wp_get_post_categories($post_id, array('fields' => 'names')),
+            'tags' => wp_get_post_tags($post_id, array('fields' => 'names')),
+        ),
+        'translation' => array(
+            'title' => isset($translation['title']) ? $translation['title'] : '',
+            'excerpt' => isset($translation['excerpt']) ? $translation['excerpt'] : '',
+            'content' => isset($translation['content']) ? $translation['content'] : '',
+            'categories' => isset($translation['categories']) ? (array) $translation['categories'] : array(),
+            'tags' => isset($translation['tags']) ? (array) $translation['tags'] : array(),
+        ),
+    ));
+}
+add_action('wp_ajax_inlineamp_get_manual_translation', 'inlineamp_ajax_get_manual_translation');
+
+function inlineamp_ajax_save_manual_translation() {
+    inlineamp_check_translation_ajax();
+    $post_id = isset($_POST['post_id']) ? absint($_POST['post_id']) : 0;
+    $language = isset($_POST['language']) ? sanitize_key(wp_unslash($_POST['language'])) : '';
+    $data = array(
+        'title' => isset($_POST['title']) ? wp_unslash($_POST['title']) : null,
+        'excerpt' => isset($_POST['excerpt']) ? wp_unslash($_POST['excerpt']) : null,
+        'content' => isset($_POST['content']) ? wp_unslash($_POST['content']) : null,
+        'categories' => ! empty($_POST['categories_empty'])
+            ? array()
+            : (isset($_POST['categories']) && is_array($_POST['categories']) ? wp_unslash($_POST['categories']) : null),
+        'tags' => ! empty($_POST['tags_empty'])
+            ? array()
+            : (isset($_POST['tags']) && is_array($_POST['tags']) ? wp_unslash($_POST['tags']) : null),
+    );
+    $result = inlineamp_save_manual_post_translation($post_id, $language, $data);
+    if ( is_wp_error($result) ) {
+        wp_send_json_error(array('message' => $result->get_error_message()));
+    }
+    wp_send_json_success(array(
+        'message' => '手动翻译已保存。',
+        'stats' => inlineamp_translation_stats(),
+    ));
+}
+add_action('wp_ajax_inlineamp_save_manual_translation', 'inlineamp_ajax_save_manual_translation');
+
 function inlineamp_post_translation_statuses($post_id) {
     $settings = inlineamp_i18n_settings();
     $statuses = array();
@@ -619,6 +685,20 @@ function inlineamp_translation_admin_page() {
             .inlineamp-row-progress.is-error .inlineamp-row-progress-text{color:#d63638}
             .inlineamp-row-notice{display:block;margin-top:8px;color:#008a20;font-size:12px}
             .inlineamp-row-notice.is-error{color:#d63638}
+            .inlineamp-manual-button{margin-left:6px}
+            .inlineamp-manual-dialog{width:min(900px,calc(100% - 40px));border:1px solid #c3c4c7;border-radius:4px;padding:0;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+            .inlineamp-manual-dialog::backdrop{background:rgba(0,0,0,.45)}
+            .inlineamp-manual-dialog form{padding:24px}
+            .inlineamp-manual-dialog h2{margin-top:0}
+            .inlineamp-manual-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+            .inlineamp-manual-dialog label{display:block;font-weight:600;margin-bottom:5px}
+            .inlineamp-manual-source{box-sizing:border-box;min-height:72px;max-height:180px;overflow:auto;margin:0 0 8px;padding:9px;background:#f6f7f7;border:1px solid #dcdcde;white-space:pre-wrap;word-break:break-word}
+            .inlineamp-manual-dialog textarea,.inlineamp-manual-dialog input[type="text"]{box-sizing:border-box;width:100%}
+            .inlineamp-manual-dialog textarea{min-height:100px}
+            .inlineamp-manual-dialog .inlineamp-manual-content{min-height:260px}
+            .inlineamp-manual-actions{display:flex;align-items:center;gap:10px;margin-top:18px}
+            .inlineamp-manual-notice{color:#d63638}
+            @media (max-width:782px){.inlineamp-manual-grid{grid-template-columns:1fr}.inlineamp-manual-dialog{width:calc(100% - 20px)}}
         </style>
 
         <section class="inlineamp-card">
@@ -799,7 +879,7 @@ function inlineamp_translation_admin_page() {
 
         <section class="inlineamp-card">
             <h2>无法翻译</h2>
-            <p class="description">以下内容的首次请求与 1 次重试均失败，已不再自动或批量重试。确认问题已解决后可在这里手动再次触发。</p>
+            <p class="description">以下内容的首次请求与 1 次重试均失败，已不再自动或批量重试。可在这里再次触发自动翻译，也可直接填写译文。</p>
             <?php if ( empty($blocked_translations) ) : ?>
                 <p>暂无无法翻译的内容。</p>
             <?php else : ?>
@@ -823,6 +903,7 @@ function inlineamp_translation_admin_page() {
                                     <td><?php echo esc_html(date_i18n('Y-m-d H:i:s', $blocked['failed_at'])); ?></td>
                                     <td>
                                         <button type="button" class="button button-primary inlineamp-retry-blocked" data-post-id="<?php echo esc_attr($blocked['post_id']); ?>" data-language="<?php echo esc_attr($blocked['language']); ?>">手动重试</button>
+                                        <button type="button" class="button inlineamp-manual-translation inlineamp-manual-button" data-post-id="<?php echo esc_attr($blocked['post_id']); ?>" data-language="<?php echo esc_attr($blocked['language']); ?>">手动填写翻译</button>
                                         <span class="inlineamp-row-notice" aria-live="polite"></span>
                                     </td>
                                 </tr>
@@ -832,6 +913,41 @@ function inlineamp_translation_admin_page() {
                 </div>
             <?php endif; ?>
         </section>
+
+        <dialog class="inlineamp-manual-dialog" id="inlineamp-manual-dialog">
+            <form method="dialog" class="inlineamp-manual-form">
+                <h2>手动填写翻译</h2>
+                <p class="description" id="inlineamp-manual-language"></p>
+                <div class="inlineamp-manual-grid">
+                    <section>
+                        <h3>原文</h3>
+                        <label>标题</label><pre class="inlineamp-manual-source" data-manual-source="title"></pre>
+                        <label>摘要</label><pre class="inlineamp-manual-source" data-manual-source="excerpt"></pre>
+                        <label>正文</label><pre class="inlineamp-manual-source" data-manual-source="content"></pre>
+                        <label>分类（每行一项）</label><pre class="inlineamp-manual-source" data-manual-source="categories"></pre>
+                        <label>标签（每行一项）</label><pre class="inlineamp-manual-source" data-manual-source="tags"></pre>
+                    </section>
+                    <section>
+                        <h3>译文</h3>
+                        <label for="inlineamp-manual-title">标题</label>
+                        <input type="text" id="inlineamp-manual-title" name="title" required />
+                        <label for="inlineamp-manual-excerpt">摘要</label>
+                        <textarea id="inlineamp-manual-excerpt" name="excerpt"></textarea>
+                        <label for="inlineamp-manual-content">正文</label>
+                        <textarea class="inlineamp-manual-content" id="inlineamp-manual-content" name="content" required></textarea>
+                        <label for="inlineamp-manual-categories">分类（每行一项，顺序与原文一致）</label>
+                        <textarea id="inlineamp-manual-categories" name="categories"></textarea>
+                        <label for="inlineamp-manual-tags">标签（每行一项，顺序与原文一致）</label>
+                        <textarea id="inlineamp-manual-tags" name="tags"></textarea>
+                    </section>
+                </div>
+                <div class="inlineamp-manual-actions">
+                    <button type="submit" class="button button-primary inlineamp-manual-save">保存翻译</button>
+                    <button type="button" class="button inlineamp-manual-close">取消</button>
+                    <span class="inlineamp-manual-notice" aria-live="polite"></span>
+                </div>
+            </form>
+        </dialog>
 
         <section class="inlineamp-card">
             <h2>文章与页面翻译状态</h2>

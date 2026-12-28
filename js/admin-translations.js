@@ -12,6 +12,7 @@
     var statusTimer = null;
     var statusPolling = false;
     var blockedRetry = null;
+    var manualTarget = null;
 
     function request(action, values) {
         var body = new URLSearchParams();
@@ -339,37 +340,172 @@
             });
         });
 
-        document.querySelectorAll('.inlineamp-retry-blocked').forEach(function (button) {
-            button.addEventListener('click', function () {
-                var postId = Number(button.getAttribute('data-post-id'));
-                var language = button.getAttribute('data-language');
-                var row = button.closest('.inlineamp-blocked-row');
-                var notice = row && row.querySelector('.inlineamp-row-notice');
-                button.disabled = true;
-                blockedRetry = {postId: postId, language: language};
-                request('inlineamp_retry_blocked_translation', {
-                    post_id: postId,
-                    language: language
-                }).then(function (data) {
-                    if (notice) {
-                        notice.textContent = data.message;
-                        notice.classList.remove('is-error');
-                    }
-                    activePostId = postId;
-                    render(data);
-                    processNext();
-                    pollStatus();
-                }).catch(function (error) {
-                    blockedRetry = null;
-                    button.disabled = false;
-                    if (notice) {
-                        notice.textContent = error.message;
-                        notice.classList.add('is-error');
-                    }
-                });
+    });
+
+    document.querySelectorAll('.inlineamp-retry-blocked').forEach(function (button) {
+        button.addEventListener('click', function () {
+            var postId = Number(button.getAttribute('data-post-id'));
+            var language = button.getAttribute('data-language');
+            var row = button.closest('.inlineamp-blocked-row');
+            var notice = row && row.querySelector('.inlineamp-row-notice');
+            button.disabled = true;
+            blockedRetry = {postId: postId, language: language};
+            request('inlineamp_retry_blocked_translation', {
+                post_id: postId,
+                language: language
+            }).then(function (data) {
+                if (notice) {
+                    notice.textContent = data.message;
+                    notice.classList.remove('is-error');
+                }
+                activePostId = postId;
+                render(data);
+                processNext();
+                pollStatus();
+            }).catch(function (error) {
+                blockedRetry = null;
+                button.disabled = false;
+                if (notice) {
+                    notice.textContent = error.message;
+                    notice.classList.add('is-error');
+                }
             });
         });
     });
+
+    var manualDialog = document.getElementById('inlineamp-manual-dialog');
+    var manualForm = manualDialog && manualDialog.querySelector('.inlineamp-manual-form');
+    var manualNotice = manualDialog && manualDialog.querySelector('.inlineamp-manual-notice');
+
+    function fillManualField(name, value) {
+        var field = document.getElementById('inlineamp-manual-' + name);
+        if (field) {
+            field.value = Array.isArray(value) ? value.join('\n') : (value || '');
+        }
+    }
+
+    function splitManualLines(value) {
+        if (!value.trim()) {
+            return [];
+        }
+        return value.split(/\r\n|\r|\n/);
+    }
+
+    document.querySelectorAll('.inlineamp-manual-translation').forEach(function (button) {
+        button.addEventListener('click', function () {
+            if (!manualDialog) {
+                return;
+            }
+            var row = button.closest('.inlineamp-blocked-row');
+            manualTarget = {
+                postId: Number(button.getAttribute('data-post-id')),
+                language: button.getAttribute('data-language'),
+                row: row,
+                button: button
+            };
+            button.disabled = true;
+            if (manualNotice) {
+                manualNotice.textContent = '正在读取原文和现有译文…';
+            }
+            request('inlineamp_get_manual_translation', {
+                post_id: manualTarget.postId,
+                language: manualTarget.language
+            }).then(function (data) {
+                Object.keys(data.source || {}).forEach(function (name) {
+                    var source = manualDialog.querySelector('[data-manual-source="' + name + '"]');
+                    if (source) {
+                        source.textContent = Array.isArray(data.source[name])
+                            ? data.source[name].join('\n')
+                            : (data.source[name] || '');
+                    }
+                });
+                Object.keys(data.translation || {}).forEach(function (name) {
+                    fillManualField(name, data.translation[name]);
+                });
+                var language = manualDialog.querySelector('#inlineamp-manual-language');
+                if (language) {
+                    language.textContent = '目标语言：' + manualTarget.language.toUpperCase()
+                        + '。分类和标签必须保持原文顺序和数量。';
+                }
+                if (manualNotice) {
+                    manualNotice.textContent = '';
+                }
+                button.disabled = false;
+                if (typeof manualDialog.showModal === 'function') {
+                    manualDialog.showModal();
+                } else {
+                    window.alert('当前浏览器不支持翻译编辑窗口，请升级浏览器后重试。');
+                }
+            }).catch(function (error) {
+                button.disabled = false;
+                manualTarget = null;
+                var notice = row && row.querySelector('.inlineamp-row-notice');
+                if (notice) {
+                    notice.textContent = error.message;
+                    notice.classList.add('is-error');
+                }
+            });
+        });
+    });
+
+    if (manualDialog) {
+        manualDialog.querySelectorAll('.inlineamp-manual-close').forEach(function (button) {
+            button.addEventListener('click', function () {
+                manualDialog.close();
+                manualTarget = null;
+            });
+        });
+        manualDialog.addEventListener('cancel', function () {
+            manualTarget = null;
+        });
+    }
+
+    if (manualForm) {
+        manualForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            if (!manualTarget) {
+                return;
+            }
+            var saveButton = manualForm.querySelector('.inlineamp-manual-save');
+            saveButton.disabled = true;
+            if (manualNotice) {
+                manualNotice.textContent = '正在保存…';
+            }
+            var categories = splitManualLines(document.getElementById('inlineamp-manual-categories').value);
+            var tags = splitManualLines(document.getElementById('inlineamp-manual-tags').value);
+            request('inlineamp_save_manual_translation', {
+                post_id: manualTarget.postId,
+                language: manualTarget.language,
+                title: document.getElementById('inlineamp-manual-title').value,
+                excerpt: document.getElementById('inlineamp-manual-excerpt').value,
+                content: document.getElementById('inlineamp-manual-content').value,
+                categories: categories,
+                categories_empty: categories.length ? 0 : 1,
+                tags: tags,
+                tags_empty: tags.length ? 0 : 1
+            }).then(function (data) {
+                saveButton.disabled = false;
+                renderStats(data.stats);
+                var status = document.querySelector(
+                    '[data-post-language="' + manualTarget.postId + '-' + manualTarget.language + '"]'
+                );
+                if (status) {
+                    status.className = 'inlineamp-status-translated';
+                    status.textContent = '已翻译';
+                }
+                if (manualTarget.row) {
+                    manualTarget.row.remove();
+                }
+                manualDialog.close();
+                manualTarget = null;
+            }).catch(function (error) {
+                saveButton.disabled = false;
+                if (manualNotice) {
+                    manualNotice.textContent = error.message;
+                }
+            });
+        });
+    }
 
     function cancelActive(button) {
         button.disabled = true;
