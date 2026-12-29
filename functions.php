@@ -4,6 +4,7 @@ if ( ! isset( $content_width ) ) $content_width = 1680;
 require_once get_template_directory() . '/inc/inlineamp-i18n.php';
 require_once get_template_directory() . '/inc/inlineamp-translations.php';
 require_once get_template_directory() . '/inc/inlineamp-translation-admin.php';
+require_once get_template_directory() . '/inc/inlineamp-inline-images.php';
 
 function theme_support() {
 	add_theme_support('post-thumbnails');
